@@ -1,0 +1,3057 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ცოდნის კუნძული: 5 მცველის ლაბირინთი</title>
+    <style>
+        /* ==========================================================================
+           1. საბაზისო სტილები და ცვლადები
+           ========================================================================== */
+        :root {
+            --bg-ocean: #07223b;
+            --bg-panel: rgba(15, 23, 42, 0.92);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --gold: #fbbf24;
+            --gold-dark: #d97706;
+            --emerald: #10b981;
+            --cyan: #06b6d4;
+            --purple: #a855f7;
+            --danger: #ef4444;
+            --radius: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, 'Sylfaen', sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #0c3559 0%, #051626 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* ==========================================================================
+           2. ზედა ინტერფეისი (HUD)
+           ========================================================================== */
+        header {
+            background: rgba(9, 17, 34, 0.9);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(251, 191, 36, 0.25);
+            padding: 10px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: none;
+        }
+
+        .hud-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hud-pill {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .crystals-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 5px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(251, 191, 36, 0.3);
+        }
+
+        .crystal-slot {
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            filter: grayscale(100%) opacity(0.35);
+            transition: var(--transition);
+        }
+
+        .crystal-slot.collected {
+            filter: none;
+            transform: scale(1.2);
+            text-shadow: 0 0 10px #38bdf8;
+        }
+
+        /* ==========================================================================
+           3. ეკრანების მართვა და ღილაკები
+           ========================================================================== */
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 14px;
+        }
+
+        .screen {
+            width: 100%;
+            max-width: 1100px;
+            display: none;
+            animation: fadeIn 0.45s ease forwards;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn {
+            padding: 11px 22px;
+            border-radius: 12px;
+            border: none;
+            font-size: 0.98rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #fff;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-gold { background: linear-gradient(135deg, #d97706, #f59e0b); box-shadow: 0 4px 15px rgba(217, 119, 6, 0.4); }
+        .btn-blue { background: linear-gradient(135deg, #0284c7, #38bdf8); box-shadow: 0 4px 15px rgba(2, 132, 199, 0.4); }
+        .btn-green { background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 4px 15px rgba(5, 150, 105, 0.4); }
+        .btn-purple { background: linear-gradient(135deg, #7e22ce, #a855f7); box-shadow: 0 4px 15px rgba(126, 34, 206, 0.4); }
+        .btn-outline { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); }
+        .btn-sm { padding: 7px 14px; font-size: 0.86rem; border-radius: 10px; }
+
+        .input-field {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(9, 17, 34, 0.8);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .input-field:focus {
+            border-color: var(--gold);
+        }
+
+        /* ==========================================================================
+           4. საწყისი ეკრანი (პერსონაჟის არჩევა)
+           ========================================================================== */
+        .welcome-card {
+            background: var(--bg-panel);
+            border: 2px solid rgba(251, 191, 36, 0.35);
+            border-radius: 24px;
+            padding: 32px;
+            max-width: 820px;
+            margin: 0 auto;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+        }
+
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin: 18px 0 22px;
+        }
+
+        .avatar-option {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            padding: 12px 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .avatar-option:hover {
+            background: rgba(251, 191, 36, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .avatar-option.selected {
+            border-color: var(--gold);
+            background: rgba(251, 191, 36, 0.2);
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.32);
+        }
+
+        .avatar-role {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .stage-pill.active {
+            background: rgba(251, 191, 36, 0.18);
+            border-color: var(--gold);
+            color: #fff;
+        }
+
+        .stage-pill.done {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: var(--emerald);
+            color: #6ee7b7;
+        }
+
+        /* მცველი პერსონაჟის ბლოკი */
+        .guardian-box {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 22px;
+        }
+
+        .guardian-avatar {
+            width: 90px;
+            height: 90px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            border: 2px solid var(--gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .dialogue-bubble {
+            position: relative;
+            background: rgba(30, 41, 59, 0.9);
+            border-radius: 14px;
+            padding: 14px 18px;
+            border-left: 4px solid var(--gold);
+            flex: 1;
+        }
+
+        .guardian-name {
+            font-weight: 700;
+            color: var(--gold);
+            font-size: 0.95rem;
+            margin-bottom: 4px;
+        }
+
+        .dialogue-text {
+            color: #e2e8f0;
+            font-size: 0.96rem;
+            line-height: 1.5;
+        }
+
+        /* დაბრკოლებების სამუშაო ზონები */
+        .challenge-area {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .hint-box {
+            margin-top: 14px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            color: #fde68a;
+            display: none;
+            font-size: 0.92rem;
+        }
+
+        .feedback-box {
+            margin-top: 14px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            display: none;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .feedback-box.success {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid #10b981;
+            color: #a7f3d0;
+        }
+
+        .feedback-box.error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+            color: #fecaca;
+        }
+
+        .challenge-footer {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* სპეციფიკური ინტერაქტიული ელემენტები ოთახებისთვის */
+        .match-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-top: 14px;
+        }
+
+        .script-tile {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .chrono-stones {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin: 14px 0;
+        }
+
+        .stone-btn {
+            background: linear-gradient(145deg, #334155, #1e293b);
+            border: 2px solid #64748b;
+            color: #f8fafc;
+            padding: 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+            text-align: center;
+        }
+
+        .stone-btn:hover:not(:disabled) {
+            border-color: var(--gold);
+            transform: translateY(-2px);
+        }
+
+        .stone-btn.picked {
+            background: rgba(217, 119, 6, 0.3);
+            border-color: var(--gold);
+            color: #fde68a;
+        }
+
+        /* მათემატიკის ბორბლები */
+        .wheel-lock {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin: 18px 0;
+        }
+
+        .wheel-unit {
+            background: #090d16;
+            border: 2px solid #38bdf8;
+            border-radius: 14px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 76px;
+        }
+
+        .wheel-val {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #38bdf8;
+            margin: 6px 0;
+            font-family: monospace;
+        }
+
+        /* კიბერუსაფრთხოება */
+        .msg-card {
+            background: #090d16;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .pwd-meter {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .pwd-badge {
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+        }
+
+        .pwd-badge.ok {
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+        }
+
+        /* AI კლასიფიკატორის ბარათები */
+        .ai-sample-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 14px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(6, 182, 212, 0.25);
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #06b6d4, #10b981);
+            transition: width 0.5s ease;
+        }
+
+        /* სერტიფიკატის კონტეინერი */
+        .cert-box {
+            margin: 20px 0;
+            text-align: center;
+            overflow-x: auto;
+        }
+
+        canvas#cert-canvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 14px;
+            border: 3px solid var(--gold);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.7);
+        }
+
+        /* ==========================================================================
+           3D პიქსელ თამაშის (Voxel Engine) სტილები
+           ========================================================================== */
+        .voxel-shell {
+            background: rgba(9, 17, 34, 0.94);
+            border: 2px solid rgba(56, 189, 248, 0.45);
+            border-radius: 20px;
+            padding: 16px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+        }
+
+        .voxel-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding: 10px 14px;
+            background: rgba(15, 23, 42, 0.85);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .voxel-canvas-wrap {
+            position: relative;
+            width: 100%;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 2px solid rgba(251, 191, 36, 0.45);
+            background: #041526;
+        }
+
+        canvas#voxel-canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        .voxel-controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-top: 12px;
+            padding: 10px 14px;
+            background: rgba(15, 23, 42, 0.78);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .voxel-dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 42px);
+            grid-template-rows: repeat(2, 38px);
+            gap: 5px;
+        }
+
+        .dpad-btn {
+            background: rgba(56, 189, 248, 0.18);
+            border: 1px solid rgba(56, 189, 248, 0.55);
+            color: #e0f2fe;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            transition: transform 0.1s ease, background 0.15s ease;
+        }
+
+        .dpad-btn:hover { background: rgba(56, 189, 248, 0.35); }
+        .dpad-btn:active { transform: scale(0.92); }
+
+        .voxel-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.84rem;
+            color: #cbd5e1;
+        }
+
+        .voxel-tag {
+            background: rgba(255, 255, 255, 0.07);
+            padding: 5px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        @media (max-width: 640px) {
+            .guardian-box { flex-direction: column; text-align: center; }
+            .dialogue-bubble { border-left: none; border-top: 4px solid var(--gold); }
+            .welcome-card { padding: 22px 16px; }
+            .stage-tabs { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- გამარჯვების ფოიერვერკის ფენა -->
+    <canvas id="fireworks-canvas"></canvas>
+
+    <!-- დამარცხების ეკრანი (Defeat Overlay) -->
+    <div class="defeat-overlay" id="defeat-overlay">
+        <div class="defeat-card">
+            <div style="font-size: 2.6rem; margin-bottom: 6px;">💔🛡️⚡</div>
+            <h2 style="color: #fca5a5; font-size: 1.7rem; margin-bottom: 8px;">ენერგია ამოგეწურა!</h2>
+            <div class="defeat-avatars-row" id="defeat-avatars-row"></div>
+            <p id="defeat-message" style="color: #e2e8f0; line-height: 1.6; font-size: 0.98rem; margin-bottom: 14px;">
+                სამწუხაროდ, ამ დაბრკოლებამ დროებით შეგაჩერა.
+            </p>
+            <div id="defeat-tip" style="background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); color: #fde68a; padding: 12px; border-radius: 12px; font-size: 0.9rem; margin-bottom: 18px;">
+                💡 რჩევა: ყურადღებით წაიკითხე გუნდის წევრების მინიშნებები და სცადე თავიდან!
+            </div>
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+                <button class="btn btn-gold" onclick="retryCurrentRoom()">🔄 თავიდან ცდა ამ ოთახში</button>
+                <button class="btn btn-outline" onclick="location.reload()">⛵ თავიდან დაწყება</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         ზედა HUD პანელი
+         ========================================================================== -->
+    <header id="hud-header">
+        <div class="hud-container">
+            <div class="hud-group">
+                <div class="hud-pill" id="hud-avatar-badge"></div>
+                <div class="hud-pill">🧭 <span id="hud-name">მკვლევარი</span></div>
+                <div class="hearts-hud" title="დარჩენილი ენერგია (3 გული)">
+                    <span style="font-size: 0.82rem; color: #fecaca; margin-right: 2px;">ენერგია:</span>
+                    <span class="heart-icon" id="heart-1">❤️</span>
+                    <span class="heart-icon" id="heart-2">❤️</span>
+                    <span class="heart-icon" id="heart-3">❤️</span>
+                </div>
+                <div class="hud-pill">⭐ ქულა: <span id="hud-score">100</span></div>
+                <div class="hud-pill">🎯 მცდელობა: <span id="hud-attempts">0</span></div>
+            </div>
+
+            <div class="crystals-bar" title="ცოდნის კრისტალები">
+                <span style="font-size: 0.85rem; color: #cbd5e1; margin-right: 4px;">კრისტალები:</span>
+                <span class="crystal-slot" id="cryst-1">💎</span>
+                <span class="crystal-slot" id="cryst-2">💎</span>
+                <span class="crystal-slot" id="cryst-3">💎</span>
+                <span class="crystal-slot" id="cryst-4">💎</span>
+                <span class="crystal-slot" id="cryst-5">💎</span>
+            </div>
+
+            <div class="hud-group">
+                <button class="btn btn-blue btn-sm" id="btn-voxel-mode" onclick="toggleVoxelMode()">
+                    🎮 3D პიქსელ თამაში
+                </button>
+                <button class="btn btn-outline btn-sm" id="btn-back-map" onclick="returnToMap()" style="display:none;">
+                    🗺️ კუნძულის რუკა
+                </button>
+                <button class="btn btn-outline btn-sm" id="sound-toggle" onclick="toggleSound()">
+                    🔊 ხმა: ჩართულია
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- ======================================================================
+             ეკრანი 1: საწყისი ეკრანი (პერსონაჟის და სახელის არჩევა)
+             ====================================================================== -->
+        <section id="screen-start" class="screen active">
+            <div class="welcome-card">
+                <div style="font-size: 3rem; margin-bottom: 8px;">🏝️🧭✨</div>
+                <h1 style="font-size: 2.1rem; color: var(--gold); margin-bottom: 10px;">
+                    ცოდნის კუნძული: 5 მცველის ლაბირინთი
+                </h1>
+                <p style="color: #cbd5e1; line-height: 1.6; margin-bottom: 20px;">
+                    იმოგზაურე მისტიკურ კუნძულზე, შეხვდი 5 ლეგენდარულ მცველს, გადალახე მათი 
+                    საგანმანათლებლო დაბრკოლებები და შეაგროვე ხუთივე <strong>ცოდნის კრისტალი</strong> 
+                    მთავარი პორტალის გასახსნელად!
+                </p>
+
+                <div style="text-align: left; font-weight: 600; color: #e2e8f0;">1. აირჩიე შენი პერსონაჟი (8 მკვლევარი):</div>
+                <div class="avatar-grid" id="avatar-roster-grid">
+                    <!-- გენერირდება JS-ით 8 უნიკალური SVG პერსონაჟით -->
+                </div>
+
+                <div style="text-align: left; margin-bottom: 20px;">
+                    <label for="player-name" style="display: block; margin-bottom: 6px; font-weight: 600;">
+                        2. შეიყვანე შენი სახელი და გვარი (სერტიფიკატისთვის):
+                    </label>
+                    <input type="text" id="player-name" class="input-field" placeholder="მაგ: მარიამ კვარაცხელია" maxlength="40">
+                    <p id="start-err" style="color: #fca5a5; font-size: 0.88rem; margin-top: 6px; display: none;">
+                        გთხოვ, შეიყვანო სახელი და გვარი ექსპედიციის დასაწყებად!
+                    </p>
+                </div>
+
+                <button class="btn btn-gold" style="width: 100%; padding: 15px; font-size: 1.1rem;" onclick="beginExpedition()">
+                    ⛵ კუნძულზე გამგზავრება
+                </button>
+            </div>
+        </section>
+
+        <!-- ======================================================================
+             ეკრანი 2: ინტერაქტიული კუნძულის რუკა (SVG Island Map)
+             ====================================================================== -->
+        <section id="screen-map" class="screen">
+            <div class="island-wrapper">
+                <div class="island-banner">
+                    <div>
+                        <strong style="color: var(--gold); font-size: 1.05rem;">🗺️ ცოდნის კუნძულის რუკა</strong>
+                        <span id="map-instruction" style="color: #cbd5e1; font-size: 0.92rem; margin-left: 10px;">
+                            დააწკაპუნე მონიშნულ ლოკაციაზე მკვლევარის გადასაადგილებლად!
+                        </span>
+                    </div>
+                    <div id="portal-btn-wrap" style="display: none;">
+                        <button class="btn btn-gold btn-sm" onclick="openFinalCertificate()">
+                            🏆 მთავარი პორტალის გახსნა (სერტიფიკატი)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- სრულად SVG-ით დახატული ანიმირებული კუნძული -->
+                <svg id="island-svg" viewBox="0 0 1000 580">
+                    <defs>
+                        <radialGradient id="seaGrad" cx="50%" cy="50%" r="70%">
+                            <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.35"/>
+                            <stop offset="100%" stop-color="#04192c" stop-opacity="1"/>
+                        </radialGradient>
+                        <linearGradient id="sandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fde68a"/>
+                            <stop offset="100%" stop-color="#d97706"/>
+                        </linearGradient>
+                        <linearGradient id="grassGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#10b981"/>
+                            <stop offset="100%" stop-color="#065f46"/>
+                        </linearGradient>
+                        <filter id="glow">
+                            <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                            <feMerge>
+                                <feMergeNode in="coloredBlur"/>
+                                <feMergeNode in="SourceGraphic"/>
+                            </feMerge>
+                        </filter>
+                    </defs>
+
+                    <!-- ოკეანის ფონი -->
+                    <rect width="1000" height="580" fill="url(#seaGrad)"/>
+
+                    <!-- ანიმირებული ტალღები -->
+                    <g class="ocean-wave" stroke="#38bdf8" stroke-width="2" fill="none" opacity="0.3">
+                        <path d="M50 90 Q80 80 110 90 T170 90"/>
+                        <path d="M810 110 Q840 100 870 110 T930 110"/>
+                        <path d="M80 490 Q110 480 140 490 T200 490"/>
+                        <path d="M780 500 Q810 490 840 500 T900 500"/>
+                        <path d="M450 40 Q480 30 510 40 T570 40"/>
+                    </g>
+
+                    <!-- კუნძულის სანაპირო ქვიშა -->
+                    <path d="M130 330 Q90 220 190 150 Q310 70 500 80 Q710 70 830 160 Q930 250 860 390 Q780 510 530 515 Q260 520 160 430 Z" fill="url(#sandGrad)"/>
+
+                    <!-- კუნძულის მწვანე საფარი -->
+                    <path d="M160 325 Q125 230 215 168 Q325 95 500 105 Q690 95 805 175 Q895 255 830 375 Q755 485 525 490 Q280 495 185 415 Z" fill="url(#grassGrad)"/>
+
+                    <!-- მთები და კლდეები ჩრდილოეთით -->
+                    <polygon points="440,150 495,75 550,150" fill="#475569"/>
+                    <polygon points="495,75 520,110 475,110" fill="#f8fafc"/>
+                    <polygon points="515,155 565,95 615,155" fill="#334155"/>
+
+                    <!-- დეკორატიული პალმები -->
+                    <g transform="translate(230, 420)">
+                        <path d="M0 0 Q-5 -25 5 -45" stroke="#78350f" stroke-width="5" fill="none"/>
+                        <path d="M5 -45 Q-15 -55 -25 -40 M5 -45 Q25 -55 32 -38 M5 -45 Q-10 -65 15 -62" stroke="#15803d" stroke-width="4" fill="none"/>
+                    </g>
+                    <g transform="translate(760, 405)">
+                        <path d="M0 0 Q6 -25 -4 -45" stroke="#78350f" stroke-width="5" fill="none"/>
+                        <path d="M-4 -45 Q-24 -55 -30 -38 M-4 -45 Q16 -55 25 -40 M-4 -45 Q0 -65 -18 -60" stroke="#15803d" stroke-width="4" fill="none"/>
+                    </g>
+
+                    <!-- ნავი ნაპირთან (საწყისი წერტილი) -->
+                    <g transform="translate(115, 360)">
+                        <path d="M-22 0 L22 0 L15 12 L-15 12 Z" fill="#92400e"/>
+                        <line x1="0" y1="0" x2="0" y2="-24" stroke="#fef3c7" stroke-width="2"/>
+                        <polygon points="0,-24 16,-12 0,-6" fill="#f8fafc"/>
+                    </g>
+
+                    <!-- კუნძულის ბილიკები (5 ლოკაციას შორის) -->
+                    <g fill="none" stroke-linecap="round">
+                        <!-- ბილიკი 0 -> 1 -->
+                        <path id="path-1" d="M 145 350 Q 180 310 215 275" stroke="#fde68a" stroke-width="7" stroke-dasharray="10,8"/>
+                        <!-- ბილიკი 1 -> 2 -->
+                        <path id="path-2" d="M 215 275 Q 290 200 375 185" stroke="rgba(255,255,255,0.25)" stroke-width="7" stroke-dasharray="10,8"/>
+                        <!-- ბილიკი 2 -> 3 -->
+                        <path id="path-3" d="M 375 185 Q 500 165 625 195" stroke="rgba(255,255,255,0.25)" stroke-width="7" stroke-dasharray="10,8"/>
+                        <!-- ბილიკი 3 -> 4 -->
+                        <path id="path-4" d="M 625 195 Q 740 230 775 315" stroke="rgba(255,255,255,0.25)" stroke-width="7" stroke-dasharray="10,8"/>
+                        <!-- ბილიკი 4 -> 5 -->
+                        <path id="path-5" d="M 775 315 Q 660 395 510 385" stroke="rgba(255,255,255,0.25)" stroke-width="7" stroke-dasharray="10,8"/>
+                    </g>
+
+                    <!-- ==============================================================
+                         5 ლოკაცია / ოთახი კუნძულზე
+                         ============================================================== -->
+                    <!-- ლოკაცია 1: ისტორიის ტაძარი (215, 275) -->
+                    <g class="loc-node" id="loc-1" transform="translate(215, 275)" onclick="handleLocationClick(1)">
+                        <circle id="aura-1" cx="0" cy="0" r="28" fill="#fbbf24" class="active-aura"/>
+                        <circle cx="0" cy="0" r="24" fill="#451a03" stroke="#fbbf24" stroke-width="3"/>
+                        <!-- ტაძრის სვეტები -->
+                        <polygon points="-14,-6 0,-16 14,-6" fill="#fbbf24"/>
+                        <rect x="-11" y="-6" width="4" height="14" fill="#fde68a"/>
+                        <rect x="-2" y="-6" width="4" height="14" fill="#fde68a"/>
+                        <rect x="7" y="-6" width="4" height="14" fill="#fde68a"/>
+                        <rect x="-14" y="8" width="28" height="3" fill="#fbbf24"/>
+                        <rect x="-78" y="28" width="156" height="22" rx="11" fill="rgba(15,23,42,0.88)" stroke="#fbbf24" stroke-width="1"/>
+                        <text x="0" y="43" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="bold">1. ისტორიის ტაძარი</text>
+                    </g>
+
+                    <!-- ლოკაცია 2: ციფრების კოშკი (375, 185) -->
+                    <g class="loc-node" id="loc-2" transform="translate(375, 185)" onclick="handleLocationClick(2)">
+                        <circle id="aura-2" cx="0" cy="0" r="28" fill="#38bdf8" style="display:none;"/>
+                        <circle cx="0" cy="0" r="24" fill="#0c4a6e" stroke="#64748b" stroke-width="3" id="ring-2"/>
+                        <!-- კოშკი -->
+                        <rect x="-8" y="-8" width="16" height="20" fill="#bae6fd"/>
+                        <polygon points="-11,-8 0,-18 11,-8" fill="#38bdf8"/>
+                        <circle cx="0" cy="0" r="3" fill="#0c4a6e"/>
+                        <rect x="-72" y="28" width="144" height="22" rx="11" fill="rgba(15,23,42,0.88)" stroke="#38bdf8" stroke-width="1"/>
+                        <text x="0" y="43" text-anchor="middle" fill="#bae6fd" font-size="11.5" font-weight="bold">2. ციფრების კოშკი</text>
+                    </g>
+
+                    <!-- ლოკაცია 3: ციფრული ციხესიმაგრე (625, 195) -->
+                    <g class="loc-node" id="loc-3" transform="translate(625, 195)" onclick="handleLocationClick(3)">
+                        <circle id="aura-3" cx="0" cy="0" r="28" fill="#10b981" style="display:none;"/>
+                        <circle cx="0" cy="0" r="24" fill="#064e3b" stroke="#64748b" stroke-width="3" id="ring-3"/>
+                        <!-- ციხესიმაგრე -->
+                        <rect x="-12" y="-6" width="24" height="16" fill="#6ee7b7"/>
+                        <rect x="-12" y="-11" width="5" height="5" fill="#10b981"/>
+                        <rect x="-2.5" y="-11" width="5" height="5" fill="#10b981"/>
+                        <rect x="7" y="-11" width="5" height="5" fill="#10b981"/>
+                        <rect x="-86" y="28" width="172" height="22" rx="11" fill="rgba(15,23,42,0.88)" stroke="#10b981" stroke-width="1"/>
+                        <text x="0" y="43" text-anchor="middle" fill="#a7f3d0" font-size="11.5" font-weight="bold">3. ციფრული ციხესიმაგრე</text>
+                    </g>
+
+                    <!-- ლოკაცია 4: სიმართლის შუქურა (775, 315) -->
+                    <g class="loc-node" id="loc-4" transform="translate(775, 315)" onclick="handleLocationClick(4)">
+                        <circle id="aura-4" cx="0" cy="0" r="28" fill="#a855f7" style="display:none;"/>
+                        <circle cx="0" cy="0" r="24" fill="#3b0764" stroke="#64748b" stroke-width="3" id="ring-4"/>
+                        <!-- შუქურა -->
+                        <polygon points="-7,12 -4,-8 4,-8 7,12" fill="#f3e8ff"/>
+                        <rect x="-5" y="-13" width="10" height="5" fill="#fbbf24"/>
+                        <polygon points="-4,-13 0,-18 4,-13" fill="#a855f7"/>
+                        <rect x="-78" y="28" width="156" height="22" rx="11" fill="rgba(15,23,42,0.88)" stroke="#a855f7" stroke-width="1"/>
+                        <text x="0" y="43" text-anchor="middle" fill="#e9d5ff" font-size="11.5" font-weight="bold">4. სიმართლის შუქურა</text>
+                    </g>
+
+                    <!-- ლოკაცია 5: ნეირონული ლაბორატორია (510, 385) -->
+                    <g class="loc-node" id="loc-5" transform="translate(510, 385)" onclick="handleLocationClick(5)">
+                        <circle id="aura-5" cx="0" cy="0" r="28" fill="#06b6d4" style="display:none;"/>
+                        <circle cx="0" cy="0" r="24" fill="#083344" stroke="#64748b" stroke-width="3" id="ring-5"/>
+                        <!-- AI გუმბათი -->
+                        <path d="M-13 8 A13 13 0 0 1 13 8 Z" fill="#22d3ee"/>
+                        <circle cx="0" cy="-6" r="4" fill="#f8fafc"/>
+                        <rect x="-92" y="28" width="184" height="22" rx="11" fill="rgba(15,23,42,0.88)" stroke="#06b6d4" stroke-width="1"/>
+                        <text x="0" y="43" text-anchor="middle" fill="#a5f3fc" font-size="11.5" font-weight="bold">5. ნეირონული ლაბორატორია</text>
+                    </g>
+
+                    <!-- ==============================================================
+                         მოძრავი მოთამაშის ავატარი კუნძულზე
+                         ============================================================== -->
+                    <g id="map-player-avatar" transform="translate(145, 350)">
+                        <circle cx="0" cy="0" r="22" fill="#fbbf24" opacity="0.28"/>
+                        <g id="map-avatar-svg-holder" transform="translate(-18, -18)"></g>
+                    </g>
+                </svg>
+            </div>
+        </section>
+
+        <!-- ======================================================================
+             ეკრანი 3: ოთახისა და მცველის დაბრკოლებების სივრცე
+             ====================================================================== -->
+        <section id="screen-room" class="screen">
+            <div class="encounter-container">
+                <div class="encounter-top">
+                    <div>
+                        <span id="room-subtitle" style="color: var(--gold); font-size: 0.85rem; font-weight: 700; text-transform: uppercase;">ლოკაცია 1 / 5</span>
+                        <h2 id="room-main-title" style="font-size: 1.55rem; margin-top: 2px;">უძველესი ქრონიკების ტაძარი</h2>
+                    </div>
+                    <button class="btn btn-outline btn-sm" onclick="returnToMap()">🗺️ რუკაზე დაბრუნება</button>
+                </div>
+
+                <!-- ორეტაპიანი პროგრესის ტაბები -->
+                <div class="stage-tabs">
+                    <div class="stage-pill active" id="tab-stage-1">
+                        ⚔️ დაბრკოლება 1: მცველის გამოცდა
+                    </div>
+                    <div class="stage-pill" id="tab-stage-2">
+                        🔐 დაბრკოლება 2: ოთახის თავსატეხი
+                    </div>
+                </div>
+
+                <!-- პერსონაჟი-მცველი და დიალოგის ბუშტი -->
+                <div class="guardian-box">
+                    <div class="guardian-avatar" id="guardian-svg-container">
+                        <!-- დინამიურად ივსება SVG პერსონაჟით -->
+                    </div>
+                    <div class="dialogue-bubble">
+                        <div class="guardian-name" id="guardian-name">მემატიანე ბერი გრიგოლი</div>
+                        <div class="dialogue-text" id="guardian-dialogue">
+                            კეთილი იყოს შენი მობრძანება ტაძრის კარიბჭესთან!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- გუნდის წევრების და მოთამაშის ავატარების დიალოგი დაბრკოლებაში -->
+                <div class="team-scene-grid" id="team-scene-grid">
+                    <!-- დინამიურად ივსება მოთამაშისა და დამხმარე პერსონაჟების SVG-ებით -->
+                </div>
+
+                <!-- დინამიური თავსატეხის კონტეინერი -->
+                <div class="challenge-area" id="challenge-body">
+                    <!-- ივსება JS-ით -->
+                </div>
+
+                <div class="hint-box" id="room-hint"></div>
+                <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                    <button class="btn btn-gold" style="flex: 2; min-width: 220px; padding: 15px; font-size: 1.08rem;" onclick="beginExpedition()">
+                        ⛵ კუნძულზე გამგზავრება
+                    </button>
+                    <button class="btn btn-blue" style="flex: 1; min-width: 210px; padding: 15px; font-size: 1.05rem;" onclick="beginVoxelExpedition()">
+                        🎮 3D პიქსელ თამაში
+                    </button>
+                </div>
+            </div>
+        </section>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 16px;">
+                    <button class="btn btn-green" onclick="downloadCert()">📥 სერტიფიკატის ჩამოტვირთვა (PNG)</button>
+                    <button class="btn btn-blue" onclick="printCert()">🖨️ სერტიფიკატის დაბეჭდვა</button>
+                    <button class="btn btn-outline" onclick="location.reload()">🔄 ახალი თამაში</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================================
+             ეკრანი 5: სამგანზომილებიანი პიქსელ თამაში (3D Voxel Pixel Game)
+             ====================================================================== -->
+        <section id="screen-voxel" class="screen">
+            <div class="voxel-shell">
+                <div class="voxel-topbar">
+                    <div>
+                        <strong style="color: #38bdf8; font-size: 1.08rem;">🎮 3D პიქსელ სამყარო: ცოდნის კუნძული</strong>
+                        <span id="voxel-status-msg" style="color: #fde68a; font-size: 0.9rem; margin-left: 10px;">
+                            იმოძრავე კუნძულზე, შეაგროვე პიქსელ-ვარსკვლავები და მიუახლოვდი 5 პორტალს!
+                        </span>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="btn btn-outline btn-sm" onclick="rotateVoxelCamera(-1)" title="კამერის მობრუნება მარცხნივ (Q)">↺ კამერა (Q)</button>
+                        <button class="btn btn-outline btn-sm" onclick="rotateVoxelCamera(1)" title="კამერის მობრუნება მარჯვნივ (E)">↻ კამერა (E)</button>
+                        <button class="btn btn-gold btn-sm" onclick="returnToMap()">🗺️ 2D რუკაზე დაბრუნება</button>
+                    </div>
+                </div>
+
+                <div class="voxel-canvas-wrap">
+                    <canvas id="voxel-canvas" width="960" height="540"></canvas>
+                </div>
+
+                <div class="voxel-controls-bar">
+                    <div class="voxel-legend">
+                        <span class="voxel-tag">⌨️ <strong>WASD / ისრები</strong> — მოძრაობა</span>
+                        <span class="voxel-tag">🖱️ <strong>დაწკაპუნება ბლოკზე</strong> — სვლა</span>
+                        <span class="voxel-tag">🔄 <strong>Q / E</strong> — 3D კამერის ბრუნვა</span>
+                        <span class="voxel-tag">⭐ ბონუს ვარსკვლავები: <strong id="voxel-stars-count" style="color:#fbbf24;">0 / 8</strong></span>
+                    </div>
+
+                    <div class="voxel-dpad" aria-label="3D პიქსელ მართვა">
+                        <div></div>
+                        <button class="dpad-btn" onclick="stepVoxelPlayer(0, -1)" title="ზემოთ">▲</button>
+                        <div></div>
+                        <button class="dpad-btn" onclick="stepVoxelPlayer(-1, 0)" title="მარცხნივ">◀</button>
+                        <button class="dpad-btn" onclick="stepVoxelPlayer(0, 1)" title="ქვემოთ">▼</button>
+                        <button class="dpad-btn" onclick="stepVoxelPlayer(1, 0)" title="მარჯვნივ">▶</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /* ==========================================================================
+           1. Web Audio API ხმოვანი სინთეზატორი (სრულად ოფლაინ)
+           ========================================================================== */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+        }
+
+        function playTone(freq, type, duration, delay = 0) {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+            gain.gain.setValueAtTime(0.12, audioCtx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(audioCtx.currentTime + delay);
+            osc.stop(audioCtx.currentTime + delay + duration);
+        }
+
+        function playSound(event) {
+            if (!soundEnabled) return;
+            if (event === 'step') playTone(320, 'sine', 0.08);
+            if (event === 'click') playTone(520, 'triangle', 0.09);
+            if (event === 'error') {
+                playTone(200, 'sawtooth', 0.2);
+                playTone(150, 'sawtooth', 0.25, 0.15);
+            }
+            if (event === 'success') {
+                playTone(523.25, 'sine', 0.18, 0);
+                playTone(659.25, 'sine', 0.18, 0.12);
+                playTone(783.99, 'sine', 0.3, 0.24);
+            }
+            if (event === 'crystal') {
+                playTone(587.33, 'triangle', 0.15, 0);
+                playTone(880, 'triangle', 0.2, 0.12);
+                playTone(1174.66, 'sine', 0.4, 0.25);
+            }
+            if (event === 'firework') {
+                playTone(440 + Math.random() * 440, 'sine', 0.18, 0);
+                playTone(660 + Math.random() * 520, 'triangle', 0.25, 0.08);
+            }
+            if (event === 'defeat') {
+                playTone(260, 'sawtooth', 0.25, 0);
+                playTone(210, 'sawtooth', 0.28, 0.2);
+                playTone(155, 'sawtooth', 0.45, 0.42);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle').textContent = soundEnabled ? '🔊 ხმა: ჩართულია' : '🔇 ხმა: გამორთულია';
+        }
+
+        /* ==========================================================================
+           2. თამაშის გლობალური მდგომარეობა და კოორდინატები
+           ========================================================================== */
+        const state = {
+            playerName: '',
+            avatar: 'gigi',
+            lives: 3,
+            maxLives: 3,
+            score: 100,
+            attempts: 0,
+            unlockedRoom: 1, // 1..5, 6 = ყველა გავლილია
+            completedRooms: [false, false, false, false, false],
+            currentRoom: 1,
+            currentStage: 1, // 1 = მცველის დაბრკოლება, 2 = ოთახის თავსატეხი
+            playerCoords: { x: 145, y: 350 },
+            isMoving: false
+        };
+
+        const locationCoords = {
+            1: { x: 215, y: 275 },
+            2: { x: 375, y: 185 },
+            3: { x: 625, y: 195 },
+            4: { x: 775, y: 315 },
+            5: { x: 510, y: 385 }
+        };
+
+        const guardianSVGs = {
+            1: `<svg viewBox="0 0 100 100" width="76" height="76">
+                <circle cx="50" cy="50" r="46" fill="#451a03" stroke="#fbbf24" stroke-width="3"/>
+                <path d="M24 90 Q50 62 76 90 Z" fill="#78350f"/>
+                <circle cx="50" cy="44" r="16" fill="#fed7aa"/>
+                <path d="M34 52 Q50 82 66 52 Z" fill="#e2e8f0"/>
+                <path d="M32 38 Q50 18 68 38 Z" fill="#1e293b"/>
+                <circle cx="44" cy="43" r="2.2" fill="#1e293b"/>
+                <circle cx="56" cy="43" r="2.2" fill="#1e293b"/>
+            </svg>`,
+            2: `<svg viewBox="0 0 100 100" width="76" height="76">
+                <circle cx="50" cy="50" r="46" fill="#0c4a6e" stroke="#38bdf8" stroke-width="3"/>
+                <path d="M24 90 Q50 64 76 90 Z" fill="#0284c7"/>
+                <circle cx="50" cy="46" r="16" fill="#fed7aa"/>
+                <polygon points="32,35 50,12 68,35" fill="#1d4ed8"/>
+                <circle cx="44" cy="45" r="4" fill="none" stroke="#f8fafc" stroke-width="2"/>
+                <circle cx="56" cy="45" r="4" fill="none" stroke="#f8fafc" stroke-width="2"/>
+                <line x1="48" y1="45" x2="52" y2="45" stroke="#f8fafc" stroke-width="2"/>
+            </svg>`,
+            3: `<svg viewBox="0 0 100 100" width="76" height="76">
+                <circle cx="50" cy="50" r="46" fill="#064e3b" stroke="#10b981" stroke-width="3"/>
+                <path d="M24 90 Q50 62 76 90 Z" fill="#047857"/>
+                <rect x="33" y="26" width="34" height="36" rx="14" fill="#334155" stroke="#10b981" stroke-width="2"/>
+                <rect x="38" y="40" width="24" height="7" rx="3" fill="#10b981"/>
+            </svg>`,
+            4: `<svg viewBox="0 0 100 100" width="76" height="76">
+                <circle cx="50" cy="50" r="46" fill="#3b0764" stroke="#a855f7" stroke-width="3"/>
+                <path d="M24 90 Q50 64 76 90 Z" fill="#7e22ce"/>
+                <circle cx="50" cy="46" r="16" fill="#fed7aa"/>
+                <path d="M30 46 Q32 22 50 22 Q68 22 70 46 Z" fill="#581c87"/>
+                <circle cx="44" cy="46" r="2.2" fill="#1e293b"/>
+                <circle cx="56" cy="46" r="2.2" fill="#1e293b"/>
+                <circle cx="66" cy="60" r="7" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+                <line x1="71" y1="65" x2="78" y2="72" stroke="#fbbf24" stroke-width="3"/>
+            </svg>`,
+            5: `<svg viewBox="0 0 100 100" width="76" height="76">
+                <circle cx="50" cy="50" r="46" fill="#083344" stroke="#06b6d4" stroke-width="3"/>
+                <rect x="30" y="28" width="40" height="36" rx="10" fill="#1e293b" stroke="#22d3ee" stroke-width="2.5"/>
+                <line x1="50" y1="16" x2="50" y2="28" stroke="#22d3ee" stroke-width="3"/>
+                <circle cx="50" cy="14" r="4" fill="#fbbf24"/>
+                <circle cx="42" cy="44" r="4" fill="#22d3ee"/>
+                <circle cx="58" cy="44" r="4" fill="#22d3ee"/>
+                <rect x="40" y="54" width="20" height="3" rx="1.5" fill="#22d3ee"/>
+            </svg>`
+        };
+
+        const roomsMeta = {
+            1: {
+                title: '1. ისტორიის ტაძარი: უძველეს ხელნაწერთა დარბაზი',
+                guardian: 'მემატიანე ბერი გრიგოლი',
+                d1: '„კეთილი იყოს შენი მობრძანება! მე და თეამ უძველესი პერგამენტები ვიპოვეთ. შეუსაბამე ქართული დამწერლობის სამივე საფეხური!“',
+                d2: '„შესანიშნავია! ახლა პაატასთან ერთად დაატრიალე დროის ბორბალი და დაალაგე ქართველი მეფეები ქრონოლოგიურად.“',
+                h1: 'მინიშნება: Ⴀ — ასომთავრულია (მრგვლოვანი), ⴀ — ნუსხური (კუთხოვანი), ხოლო ა — მხედრული.',
+                h2: 'მინიშნება: ფარნავაზ I (ძვ. წ. III ს.) → ვახტანგ გორგასალი (V ს.) → დავით აღმაშენებელი (XI-XII სს.) → თამარ მეფე (XII-XIII სს.).',
+                companions1: [
+                    { id: 'tea', text: '„ნახე! ამ ქვის ფილებზე ასოების მოხაზულობა საუკუნეების მიხედვით იცვლება. ყურადღებით დააკვირდი კუთხეებს!“' }
+                ],
+                companions2: [
+                    { id: 'paata', text: '„ქრონოლოგიის დასალაგებლად გავიხსენოთ ქართლის სამეფოს დამაარსებელი და ოქროს ხანის მეფეები!“' }
+                ],
+                playerLine1: '„მზად ვარ, თეა! ერთად ამოვიცნოთ ქართული ანბანის სამივე საფეხური.“',
+                playerLine2: '„პაატა, დავიწყოთ უძველესი ეპოქიდან და თანმიმდევრობით გავხსნათ დროის ბორბალი!“'
+            },
+            2: {
+                title: '2. ციფრების კოშკი: ალგორითმების ხიდი',
+                guardian: 'სწავლული არქიმედე',
+                d1: '„ხიდი ჩატეხილია! გიგიმ უკვე დაიწყო ფიბონაჩისა და გეომეტრიული მწკრივების გაანგარიშება — დაეხმარე გამოტოვებული რიცხვების პოვნაში!“',
+                d2: '„ხიდი აღდგა! ახლა ლიზისთან ერთად გახსენი 3-ნიშნა მექანიკური საკეტი.“',
+                h1: 'მინიშნება: ფიბონაჩში 3 + 5 = 8; გეომეტრიულ პროგრესიაში 9 × 3 = 27.',
+                h2: 'მინიშნება: I ციფრი = 3 (უმცირესი კენტი მარტივი რიცხვი); II ციფრი = 6 (12 / 2); III ციფრი = 8 (2³).',
+                companions1: [
+                    { id: 'gigi', text: '„მიმდევრობა A-ში ყოველი რიცხვი წინა ორის ჯამია, ხოლო B-ში თითოეული წევრი 3-ზე მრავლდება!“' }
+                ],
+                companions2: [
+                    { id: 'lizi', text: '„საკეტის ბორბლები მზადაა! თითოეული პირობა ცალ-ცალკე გამოვთვალოთ და კოდი დავაყენოთ.“' }
+                ],
+                playerLine1: '„გიგი, კანონზომიერება უკვე გასაგებია — ახლავე შევავსებ გამოტოვებულ წევრებს!“',
+                playerLine2: '„ლიზი, სამივე ციფრი გამოვითვალე, მოდი დავატრიალოთ საკეტის ბორბლები!“'
+            },
+            3: {
+                title: '3. ციფრული ციხესიმაგრე: კიბერ-ფარის ბუნკერი',
+                guardian: 'კიბერ-რაინდი ფარი',
+                d1: '„განგაშია! ირაკლის ელფოსტაზე საეჭვო გზავნილები მოვიდა. ერთად გამოავლინეთ ფიშინგ-შეტევა და მისი საფრთხის ნიშნები!“',
+                d2: '„შეტევა მოგერიებულია! ახლა სალი იცავს ენერგო-ბარიერს — შექმენი მძლავრი 10-სიმბოლოიანი პაროლი!“',
+                h1: 'მინიშნება: ფიშინგი არის გზავნილი #2; საფრთხის ნიშნებია ყალბი დომენი (paypa1), პანიკის შექმნა და პაროლის მოთხოვნა.',
+                h2: 'მინიშნება: გამოიყენე მინიმუმ 10 სიმბოლო, დიდი ასო, ციფრი და სპეც. სიმბოლო (მაგ: IslandGuard2026!).',
+                companions1: [
+                    { id: 'irakli', text: '„გამომგზავნის მისამართში L-ის ნაცვლად ციფრი 1 წერია (paypa1) და 10 წუთში დაბლოკვით მემუქრებიან!“' }
+                ],
+                companions2: [
+                    { id: 'sali', text: '„ბარიერის გასააქტიურებლად ოთხივე ინდიკატორი მწვანედ უნდა აინთოს. შევქმნათ გაუტეხავი კოდი!“' }
+                ],
+                playerLine1: '„ირაკლი, არ გადახვიდე ბმულზე! ახლავე გავფილტროთ ფიშინგ-შეტევა.“',
+                playerLine2: '„სალი, ვქმნი მძლავრ პაროლს დიდი ასოებით, ციფრებითა და სპეციალური სიმბოლოებით!“'
+            },
+            4: {
+                title: '4. სიმართლის შუქურა: ფაქტების სტუდია',
+                guardian: 'მთავარი რედაქტორი ნინო',
+                d1: '„შუქურის სხივი დეზინფორმაციამ დაბინდა! ლიზისთან ერთად გაარჩიე სანდო ჟურნალისტური ფაქტი და ემოციური კლიკბეიტი.“',
+                d2: '„ბრწყინვალეა! ახლა გიგის დაეხმარე ფაქტების გადამოწმების სწორი მეთოდების შერჩევაში.“',
+                h1: 'მინიშნება: 1-ლი და მე-3 სათაურები სენსაციური კლიკბეიტია, ხოლო მე-2 — ოფიციალური ფაქტი.',
+                h2: 'მინიშნება: ფოტო მოწმდება სურათის უკუძიებით, კანონი — პირველწყაროთი, ექსპერტი — ავტორის გადამოწმებით.',
+                companions1: [
+                    { id: 'lizi', text: '„დააკვირდი ორმაგ ძახილის ნიშნებსა და სიტყვებს: „შოკი!! გააზიარე სასწრაფოდ“ — ეს კლასიკური ხაფანგია!“' }
+                ],
+                companions2: [
+                    { id: 'gigi', text: '„თითოეულ სიტუაციას თავისი გადამოწმების ინსტრუმენტი სჭირდება. ავირჩიოთ ყველაზე ზუსტი მეთოდი!“' }
+                ],
+                playerLine1: '„ლიზი, შევამოწმოთ თითოეული სათაურის ტონი და წყაროს სანდოობა!“',
+                playerLine2: '„გიგი, ფაქტჩეკინგის პულტი მზადაა — დავაკავშიროთ სწორი ინსტრუმენტები!“'
+            },
+            5: {
+                title: '5. ნეირონული ლაბორატორია: AI ბირთვი',
+                guardian: 'პროფესორი ალგორითმი',
+                d1: '„AI სისტემაში ხარვეზია! პაატამ და თეამ შეამჩნიეს, რომ მოდელი ფაქტებს იგონებს. იპოვე AI ჰალუცინაცია და დაასაბუთე!“',
+                d2: '„ახლა სალისთან ერთად გაწვრთენი AI კლასიფიკატორი 100%-იანი სიზუსტით, რომ მთავარი პორტალი გაიხსნას!“',
+                h1: 'მინიშნება: აპოლო 11 მთვარეზე 1969 წელს დაეშვა და არა 2015 წელს — ეს არის AI ჰალუცინაცია.',
+                h2: 'მინიშნება: მზე და ქარი — განახლებადი ენერგიაა; ქვანახშირი და ბუნებრივი აირი — წიაღისეული საწვავი.',
+                companions1: [
+                    { id: 'paata', text: '„ხელოვნური ინტელექტი ზოგჯერ ძალიან დამაჯერებლად ამბობს გამოგონილ თარიღს. გადავამოწმოთ კოსმოსური ფაქტები!“' },
+                    { id: 'tea', text: '„ისტორიული თარიღების სიზუსტე აქაც გადამწყვეტია — ყურადღებით შეადარე სამივე პასუხი!“' }
+                ],
+                companions2: [
+                    { id: 'sali', text: '„ოთხივე ნიმუში სწორად უნდა დავახარისხოთ, რომ მოდელის სიზუსტის სკალა 100%-მდე შეივსოს!“' }
+                ],
+                playerLine1: '„პაატა, თეა, ახლავე ვიპოვი AI-ის გამოგონილ ფაქტს და ზუსტ დასაბუთებას ავირჩევ!“',
+                playerLine2: '„სალი, დავიწყოთ მონაცემების კლასიფიკაცია და გავხსნათ ცოდნის კუნძულის მთავარი პორტალი!“'
+            }
+        };
+
+        /* ==========================================================================
+           3. ეკრანების გადართვა და რუკის მართვა
+           ========================================================================== */
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(sc => sc.classList.remove('active'));
+            const target = document.getElementById(screenId);
+            if (target) target.classList.add('active');
+
+            const backBtn = document.getElementById('btn-back-map');
+            if (backBtn) {
+                backBtn.style.display = (screenId === 'screen-room') ? 'inline-flex' : 'none';
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function returnToMap() {
+            playSound('click');
+            switchScreen('screen-map');
+            updateMapVisuals();
+        }
+
+        function updateHeartsUI() {
+            for (let i = 1; i <= state.maxLives; i++) {
+                const heartEl = document.getElementById(`heart-${i}`);
+                if (heartEl) {
+                    if (i <= state.lives) {
+                        heartEl.classList.remove('lost');
+                    } else {
+                        heartEl.classList.add('lost');
+                    }
+                }
+            }
+        }
+
+        function updateMapVisuals() {
+            const allDone = state.completedRooms.every(Boolean);
+            for (let i = 1; i <= 5; i++) {
+                const aura = document.getElementById(`aura-${i}`);
+                const ring = document.getElementById(`ring-${i}`);
+                const path = document.getElementById(`path-${i}`);
+
+                if (state.completedRooms[i - 1]) {
+                    if (aura) aura.style.display = 'none';
+                    if (ring) ring.setAttribute('stroke', '#10b981');
+                    if (path) path.setAttribute('stroke', '#10b981');
+                } else if (i === state.unlockedRoom) {
+                    if (aura) {
+                        aura.style.display = 'block';
+                        aura.classList.add('active-aura');
+                    }
+                    if (ring) ring.setAttribute('stroke', '#fbbf24');
+                    if (path) path.setAttribute('stroke', '#fde68a');
+                } else {
+                    if (aura) aura.style.display = 'none';
+                    if (ring) ring.setAttribute('stroke', '#64748b');
+                }
+            }
+
+            const portalWrap = document.getElementById('portal-btn-wrap');
+            const mapInstr = document.getElementById('map-instruction');
+            if (allDone) {
+                if (portalWrap) portalWrap.style.display = 'block';
+                if (mapInstr) {
+                    mapInstr.innerHTML = '<strong style="color:#6ee7b7;">🎉 ხუთივე კრისტალი მოპოვებულია! გახსენი მთავარი პორტალი!</strong>';
+                }
+            } else {
+                if (portalWrap) portalWrap.style.display = 'none';
+                if (mapInstr) {
+                    mapInstr.textContent = `დააწკაპუნე მონიშნულ ლოკაცია #${state.unlockedRoom}-ზე მკვლევარის გადასაადგილებლად!`;
+                }
+            }
+        }
+
+        /* ==========================================================================
+           2.1. 8 პერსონაჟის როსტერი და უნიკალური SVG ილუსტრაციები
+           ========================================================================== */
+        const characterRoster = [
+            {
+                id: 'gigi',
+                name: 'გიგი',
+                role: 'კოდების მაძიებელი',
+                accent: '#38bdf8',
+                svg: `<svg viewBox="0 0 100 100" width="68" height="68">
+                    <circle cx="50" cy="50" r="46" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+                    <path d="M28 88 Q50 66 72 88 Z" fill="#0284c7"/>
+                    <circle cx="50" cy="49" r="17" fill="#fed7aa"/>
+                    <!-- აწეული სპორტული თმა -->
+                    <path d="M31 44 L35 24 L46 33 L52 20 L60 33 L70 25 L68 44 Z" fill="#1e293b"/>
+                    <!-- სპორტული ჰედფონები -->
+                    <path d="M31 47 Q31 27 50 27 Q69 27 69 47" fill="none" stroke="#38bdf8" stroke-width="4"/>
+                    <rect x="27" y="43" width="6" height="13" rx="3" fill="#38bdf8"/>
+                    <rect x="67" y="43" width="6" height="13" rx="3" fill="#38bdf8"/>
+                    <circle cx="44" cy="49" r="2.2" fill="#0f172a"/>
+                    <circle cx="56" cy="49" r="2.2" fill="#0f172a"/>
+                    <path d="M45 57 Q50 61 55 57" stroke="#9a3412" stroke-width="2" fill="none"/>
+                </svg>`
+            },
+            {
+                id: 'tea',
+                name: 'თეა',
+                role: 'არქივების მცველი',
+                accent: '#f59e0b',
+                svg: `<svg viewBox="0 0 100 100" width="68" height="68">
+                    <circle cx="50" cy="50" r="46" fill="#29150a" stroke="#f59e0b" stroke-width="3"/>
+                    <!-- გრძელი წაბლისფერი თმა -->
+                    <path d="M25 56 Q24 24 50 23 Q76 24 75 56 L79 80 L21 80 Z" fill="#78350f"/>
+                    <path d="M28 88 Q50 66 72 88 Z" fill="#d97706"/>
+                    <circle cx="50" cy="49" r="17" fill="#fed7aa"/>
+                    <!-- ბერეტი -->
+                    <ellipse cx="52" cy="32" rx="22" ry="7" fill="#b45309" transform="rotate(-8 52 32)"/>
+                    <circle cx="44" cy="49" r="2.2" fill="#1e293b"/>
+                    <circle cx="56" cy="49" r="2.2" fill="#1e293b"/>
+                    <path d="M45 57 Q50 60 55 57" stroke="#9a3412" stroke-width="2" fill="none"/>
+                </svg>`
+            },
+            {
+                id: 'sali',
+                name: 'სალი',
+                role: 'ვარსკვლავთმრიცხველი',
+                accent: '#c084fc',
+                svg: `<svg viewBox="0 0 100 100" width="68" height="68">
+                    <circle cx="50" cy="50" r="46" fill="#2e1065" stroke="#c084fc" stroke-width="3"/>
+                    <!-- ორი კოსა/კუდი -->
+                    <circle cx="28" cy="36" r="9" fill="#4c1d95"/>
+                    <circle cx="72" cy="36" r="9" fill="#4c1d95"/>
+                    <path d="M32 48 Q32 24 50 24 Q68 24 68 48 Z" fill="#4c1d95"/>
+                    <path d="M28 88 Q50 66 72 88 Z" fill="#9333ea"/>
+                    <circle cx="50" cy="50" r="16.5" fill="#fed7aa"/>
+                    <!-- ვარსკვლავის სამკაული -->
+                    <polygon points="50,25 52,30 57,30 53,33 54,38 50,35 46,38 47,33 43,30 48,30" fill="#fbbf24"/>
+                    <circle cx="44" cy="50" r="2.2" fill="#1e293b"/>
+                    <circle cx="56" cy="50" r="2.2" fill="#1e293b"/>
+                    <path d="M45 58 Q50 61 55 58" stroke="#831843" stroke-width="2" fill="none"/>
+                </svg>`
+            },
+            {
+                id: 'irakli',
+                name: 'ირაკლი',
+                role: 'ქვის მკვლევარი',
+                accent: '#10b981',
+                svg: `<svg viewBox="0 0 100 100" width="68" height="68">
+                    <circle cx="50" cy="50" r="46" fill="#064e3b" stroke="#10b981" stroke-width="3"/>
+                    <path d="M28 88 Q50 66 72 88 Z" fill="#047857"/>
+                    <circle cx="50" cy="50" r="17" fill="#fde68a"/>
+                    <!-- მოკლე თმა და კომპასის სამაგრი -->
+                    <path d="M33 44 Q50 25 67 44 Q62 34 50 35 Q38 34 33 44 Z" fill="#292524"/>
+                    <circle cx="62" cy="36" r="5" fill="#fbbf24" stroke="#064e3b" stroke-width="1.5"/>
+                    <!-- მრგვალი სათვალე -->
+                    <circle cx="44" cy="49" r="4.5" fill="none" stroke="#ecfdf5" stroke-width="1.8"/>
+                    <circle cx="56" cy="49" r="4.5" fill="none" stroke="#ecfdf5" stroke-width="1.8"/>
+                    <line x1="48.5" y1="49" x2="51.5" y2="49" stroke="#ecfdf5" stroke-width="1.8"/>
+                    <path d="M45 58 Q50 61 55 58" stroke="#78350f" stroke-width="2" fill="none"/>
+                </svg>`
+            },
+            {
+                id: 'lizi',
+                name: 'ლიზი',
+                role: 'ფაქტების მცველი',
+                accent: '#f472b6',
+                svg: `<svg viewBox="0 0 100 100" width="68" height="68">
+                    <circle cx="50" cy="50" r="46" fill="#4a044e" stroke="#f472b6" stroke-width="3"/>
+                    <!-- ტალღოვანი თმა -->
+                    <path d="M26 60 Q22 30 50 23 Q78 30 74 60 L78 82 L22 82 Z" fill="#831843"/>
+                    <path d="M28 88 Q50 66 72 88 Z" fill="#db2777"/>
+                    <circle cx="50" cy="49" r="17" fill="#fed7aa"/>
+                    <!-- ხელჩანთის/ლენტის აქცენტი -->
+                    <rect x="34" y="31" width="32" height="5" rx="2.5" fill="#f472b6"/>
+                    <circle cx="44" cy="49" r="2.2" fill="#1e293b"/>
+                    <circle cx="56" cy="49" r="2.2" fill="#1e293b"/>
+                    <path d="M45 57 Q50 61 55 57" stroke="#9d174d" stroke-width="2" fill="none"/>
+                </svg>`
+            },
+            {
+                id: 'paata',
+                name: 'პაატა',
+                role: 'ლოგიკის სტრატეგი',
+                accent: '#fb923c',
+                svg: `<svg viewBox="0 0 100 100" width="68" height="68">
+                    <circle cx="50" cy="50" r="46" fill="#431407" stroke="#fb923c" stroke-width="3"/>
+                    <path d="M28 88 Q50 66 72 88 Z" fill="#ea580c"/>
+                    <circle cx="50" cy="50" r="17" fill="#fed7aa"/>
+                    <!-- ჭკვიანი ქუდი/კეპი -->
+                    <path d="M32 42 Q50 22 68 42 Z" fill="#c2410c"/>
+                    <rect x="30" y="40" width="44" height="4" rx="2" fill="#fb923c"/>
+                    <circle cx="44" cy="50" r="2.2" fill="#1e293b"/>
+                    <circle cx="56" cy="50" r="2.2" fill="#1e293b"/>
+                    <line x1="45" y1="58" x2="55" y2="58" stroke="#7c2d12" stroke-width="2" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'ana',
+                name: 'ანა',
+                role: 'კუნძულის მკვლევარი',
+                accent: '#fbbf24',
+                svg: `<svg viewBox="0 0 100 100" width="68" height="68">
+                    <circle cx="50" cy="50" r="46" fill="#1e3a8a" stroke="#fbbf24" stroke-width="3"/>
+                    <path d="M25 55 Q22 25 50 22 Q78 25 75 55 L80 78 L20 78 Z" fill="#78350f"/>
+                    <circle cx="50" cy="48" r="18" fill="#fed7aa"/>
+                    <ellipse cx="50" cy="33" rx="28" ry="6" fill="#d97706"/>
+                    <path d="M34 33 Q50 18 66 33 Z" fill="#f59e0b"/>
+                    <circle cx="44" cy="47" r="2.5" fill="#1e293b"/>
+                    <circle cx="56" cy="47" r="2.5" fill="#1e293b"/>
+                    <path d="M45 55 Q50 59 55 55" stroke="#9a3412" stroke-width="2" fill="none"/>
+                    <path d="M30 85 Q50 66 70 85 Z" fill="#059669"/>
+                </svg>`
+            },
+            {
+                id: 'giorgi',
+                name: 'გიორგი',
+                role: 'ნავიგატორი',
+                accent: '#22d3ee',
+                svg: `<svg viewBox="0 0 100 100" width="68" height="68">
+                    <circle cx="50" cy="50" r="46" fill="#083344" stroke="#22d3ee" stroke-width="3"/>
+                    <circle cx="50" cy="50" r="18" fill="#fed7aa"/>
+                    <path d="M32 42 Q50 24 68 42 Z" fill="#451a03"/>
+                    <ellipse cx="50" cy="34" rx="28" ry="6" fill="#0e7490"/>
+                    <path d="M35 34 Q50 19 65 34 Z" fill="#22d3ee"/>
+                    <circle cx="44" cy="49" r="2.5" fill="#1e293b"/>
+                    <circle cx="56" cy="49" r="2.5" fill="#1e293b"/>
+                    <path d="M45 57 Q50 61 55 57" stroke="#9a3412" stroke-width="2" fill="none"/>
+                    <path d="M30 85 Q50 67 70 85 Z" fill="#d97706"/>
+                </svg>`
+            }
+        ];
+
+        function getCharacterById(id) {
+            return characterRoster.find(c => c.id === id) || characterRoster[0];
+        }
+
+        function renderCharacterRoster() {
+            const grid = document.getElementById('avatar-roster-grid');
+            grid.innerHTML = '';
+            characterRoster.forEach(char => {
+                const card = document.createElement('div');
+                card.className = 'avatar-option' + (state.avatar === char.id ? ' selected' : '');
+                card.id = `av-${char.id}`;
+                card.onclick = () => selectAvatar(char.id);
+                card.innerHTML = `
+                    ${char.svg}
+                    <span style="font-weight: 700; color: ${char.accent}; font-size: 0.98rem;">${char.name}</span>
+                    <span class="avatar-role">${char.role}</span>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function syncSelectedAvatarVisuals() {
+            const char = getCharacterById(state.avatar);
+            document.querySelectorAll('.avatar-option').forEach(el => el.classList.remove('selected'));
+            const activeCard = document.getElementById(`av-${char.id}`);
+            if (activeCard) activeCard.classList.add('selected');
+
+            const badge = document.getElementById('hud-avatar-badge');
+            if (badge) {
+                badge.innerHTML = `<span style="display:inline-flex;width:24px;height:24px;border-radius:50%;overflow:hidden;">${char.svg.replace('width="68" height="68"', 'width="24" height="24"')}</span><span style="color:${char.accent};">${char.name}</span>`;
+            }
+
+            const mapHolder = document.getElementById('map-avatar-svg-holder');
+            if (mapHolder) {
+                mapHolder.innerHTML = char.svg.replace('width="68" height="68"', 'width="36" height="36"');
+            }
+        }
+
+        // მოთამაშის ავატარის რეალისტური გადაადგილება ბილიკზე და ოთახში შესვლა
+        function handleLocationClick(roomNum) {
+            if (state.isMoving) return;
+
+            if (roomNum > state.unlockedRoom) {
+                playSound('error');
+                document.getElementById('map-instruction').innerHTML =
+                    `<span style="color:#fca5a5;">🔒 ეს ლოკაცია ჯერ ჩაკეტილია! ჯერ გაიარე ლოკაცია #${state.unlockedRoom}.</span>`;
+                return;
+            }
+
+            const target = locationCoords[roomNum];
+            const avatarEl = document.getElementById('map-player-avatar');
+            const startX = state.playerCoords.x;
+            const startY = state.playerCoords.y;
+
+            state.isMoving = true;
+            document.getElementById('map-instruction').textContent = `🚶 მკვლევარი მიემართება ლოკაცია #${roomNum}-ისკენ...`;
+
+            const duration = 950;
+            const startTime = performance.now();
+            let lastStep = 0;
+
+            function animateWalk(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                // მსუბუქი რხევა სიარულის იმიტაციისთვის
+                const bob = Math.sin(progress * Math.PI * 8) * 4;
+                const curX = startX + (target.x - startX) * progress;
+                const curY = startY + (target.y - startY) * progress - Math.abs(bob);
+
+                avatarEl.setAttribute('transform', `translate(${curX.toFixed(1)}, ${curY.toFixed(1)})`);
+
+                if (elapsed - lastStep > 220) {
+                    playSound('step');
+                    lastStep = elapsed;
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateWalk);
+                } else {
+                    state.playerCoords = { x: target.x, y: target.y };
+                    state.isMoving = false;
+                    enterRoom(roomNum);
+                }
+            }
+
+            requestAnimationFrame(animateWalk);
+        }
+
+        /* ==========================================================================
+           4. საწყისი ეკრანი და კუნძულზე მოძრაობა
+           ========================================================================== */
+        function selectAvatar(charId) {
+            playSound('click');
+            state.avatar = charId;
+            syncSelectedAvatarVisuals();
+        }
+
+        function beginExpedition() {
+            const nameInput = document.getElementById('player-name');
+            const err = document.getElementById('start-err');
+            const val = nameInput.value.trim();
+
+            if (val.length < 2) {
+                playSound('error');
+                err.style.display = 'block';
+                nameInput.focus();
+                return;
+            }
+
+            playSound('success');
+            err.style.display = 'none';
+            state.playerName = val;
+            state.lives = 3;
+            document.getElementById('hud-name').textContent = val;
+            document.getElementById('hud-attempts').textContent = state.attempts;
+            updateHeartsUI();
+            syncSelectedAvatarVisuals();
+
+            document.getElementById('hud-header').style.display = 'block';
+            switchScreen('screen-map');
+            updateMapVisuals();
+        }
+
+        function enterRoom(roomNum) {
+            playSound('click');
+            state.currentRoom = roomNum;
+            state.currentStage = 1;
+
+            document.getElementById('room-subtitle').textContent = `ლოკაცია ${roomNum} / 5 • მცველის დაბრკოლება`;
+            document.getElementById('room-main-title').textContent = roomsMeta[roomNum].title;
+            document.getElementById('guardian-name').textContent = roomsMeta[roomNum].guardian;
+            document.getElementById('guardian-svg-container').innerHTML = guardianSVGs[roomNum];
+
+            switchScreen('screen-room');
+            renderStage();
+        }
+
+        function renderTeamScene(roomNum, stageNum) {
+            const meta = roomsMeta[roomNum];
+            const playerChar = getCharacterById(state.avatar);
+            const playerLine = stageNum === 1 ? meta.playerLine1 : meta.playerLine2;
+            const companions = stageNum === 1 ? meta.companions1 : meta.companions2;
+
+            let html = `
+                <div class="hero-card-dialogue">
+                    <div class="hero-mini-avatar">${playerChar.svg.replace('width="68" height="68"', 'width="54" height="54"')}</div>
+                    <div>
+                        <div class="hero-speech-name" style="color:${playerChar.accent};">🧭 ${state.playerName} (${playerChar.name})</div>
+                        <div class="hero-speech-text">${playerLine}</div>
+                    </div>
+                </div>
+            `;
+
+            companions.forEach(comp => {
+                // თუ მოთამაშემ თავად აირჩია ეს პერსონაჟი, გუნდის წევრად გამოჩნდეს ალტერნატიული მეგობარი (ანა ან გიორგი)
+                let companionObj = getCharacterById(comp.id);
+                if (companionObj.id === playerChar.id) {
+                    companionObj = getCharacterById(playerChar.id === 'ana' ? 'giorgi' : 'ana');
+                }
+                html += `
+                    <div class="hero-card-dialogue companion">
+                        <div class="hero-mini-avatar">${companionObj.svg.replace('width="68" height="68"', 'width="54" height="54"')}</div>
+                        <div>
+                            <div class="hero-speech-name" style="color:${companionObj.accent};">🤝 გუნდის წევრი: ${companionObj.name}</div>
+                            <div class="hero-speech-text">${comp.text}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('team-scene-grid').innerHTML = html;
+        }
+
+        function renderStage() {
+            const r = state.currentRoom;
+            const s = state.currentStage;
+            const meta = roomsMeta[r];
+
+            // ტაბების განახლება
+            const tab1 = document.getElementById('tab-stage-1');
+            const tab2 = document.getElementById('tab-stage-2');
+            tab1.className = 'stage-pill ' + (s === 1 ? 'active' : 'done');
+            tab2.className = 'stage-pill ' + (s === 2 ? 'active' : '');
+
+            document.getElementById('guardian-dialogue').textContent = (s === 1) ? meta.d1 : meta.d2;
+            document.getElementById('room-hint').style.display = 'none';
+            document.getElementById('room-feedback').style.display = 'none';
+
+            renderTeamScene(r, s);
+
+            const body = document.getElementById('challenge-body');
+            body.innerHTML = buildChallengeHTML(r, s);
+
+            if (r === 1 && s === 2) initChronoStones();
+            if (r === 2 && s === 2) initMathWheels();
+        }
+
+        /* ==========================================================================
+           6. თითოეული ოთახისა და ეტაპის HTML გენერატორი
+           ========================================================================== */
+        function buildChallengeHTML(room, stage) {
+            // --- ოთახი 1: ისტორია ---
+            if (room === 1 && stage === 1) {
+                return `
+                    <h3 style="color:#fbbf24; margin-bottom:8px;">დააკავშირე ქართული დამწერლობის საფეხურები</h3>
+                    <div class="match-grid">
+                        <div class="script-tile">
+                            <svg width="60" height="60" viewBox="0 0 60 60">
+                                <rect width="60" height="60" rx="10" fill="#1e293b" stroke="#fbbf24"/>
+                                <text x="30" y="42" text-anchor="middle" font-size="32" fill="#fbbf24" font-weight="bold">Ⴀ</text>
+                            </svg>
+                            <p style="font-size:0.85rem; color:#cbd5e1; margin:8px 0;">მრგვლოვანი, მონუმენტური (V ს.)</p>
+                            <select id="r1s1-1" class="input-field" style="padding:8px;">
+                                <option value="">აირჩიე...</option>
+                                <option value="asom">ასომთავრული</option>
+                                <option value="nuskh">ნუსხური</option>
+                                <option value="mkhed">მხედრული</option>
+                            </select>
+                        </div>
+                        <div class="script-tile">
+                            <svg width="60" height="60" viewBox="0 0 60 60">
+                                <rect width="60" height="60" rx="10" fill="#1e293b" stroke="#fbbf24"/>
+                                <text x="30" y="42" text-anchor="middle" font-size="32" fill="#fbbf24" font-weight="bold">ⴀ</text>
+                            </svg>
+                            <p style="font-size:0.85rem; color:#cbd5e1; margin:8px 0;">კუთხოვანი, ოთხხაზოვანი (IX ს.)</p>
+                            <select id="r1s1-2" class="input-field" style="padding:8px;">
+                                <option value="">აირჩიე...</option>
+                                <option value="asom">ასომთავრული</option>
+                                <option value="nuskh">ნუსხური</option>
+                                <option value="mkhed">მხედრული</option>
+                            </select>
+                        </div>
+                        <div class="script-tile">
+                            <svg width="60" height="60" viewBox="0 0 60 60">
+                                <rect width="60" height="60" rx="10" fill="#1e293b" stroke="#fbbf24"/>
+                                <text x="30" y="42" text-anchor="middle" font-size="32" fill="#fbbf24" font-weight="bold">ა</text>
+                            </svg>
+                            <p style="font-size:0.85rem; color:#cbd5e1; margin:8px 0;">თანამედროვე მომრგვალებული (XI ს.-დან)</p>
+                            <select id="r1s1-3" class="input-field" style="padding:8px;">
+                                <option value="">აირჩიე...</option>
+                                <option value="asom">ასომთავრული</option>
+                                <option value="nuskh">ნუსხური</option>
+                                <option value="mkhed">მხედრული</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (room === 1 && stage === 2) {
+                return `
+                    <h3 style="color:#fbbf24; margin-bottom:6px;">დროის ბორბალი: დააწკაპუნე მეფეებზე ქრონოლოგიურად</h3>
+                    <p style="font-size:0.9rem; color:#cbd5e1;">აირჩიე თანმიმდევრობით (1-დან მე-4-მდე), უძველესი ეპოქიდან უახლესისკენ:</p>
+                    <div class="chrono-stones" id="chrono-stones-box"></div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.35); padding:10px 14px; border-radius:10px;">
+                        <span id="chrono-selected-display" style="color:#fde68a; font-size:0.92rem;">არჩეული თანმიმდევრობა: —</span>
+                        <button class="btn btn-outline btn-sm" onclick="resetChronoStones()">🔄 გასუფთავება</button>
+                    </div>
+                `;
+            }
+
+            // --- ოთახი 2: მათემატიკა ---
+            if (room === 2 && stage === 1) {
+                return `
+                    <h3 style="color:#38bdf8; margin-bottom:12px;">ხიდის წონასწორობა: შეავსე გამოტოვებული წევრები</h3>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:16px;">
+                        <div style="background:rgba(0,0,0,0.35); padding:16px; border-radius:12px; border:1px solid #38bdf8;">
+                            <div style="font-size:0.88rem; color:#94a3b8;">მიმდევრობა A (ფიბონაჩის ჯამი):</div>
+                            <div style="font-size:1.3rem; font-weight:bold; color:#38bdf8; margin:10px 0;">1, 1, 2, 3, 5, [ ? ], 13</div>
+                            <input type="number" id="r2s1-a" class="input-field" placeholder="შეიყვანე რიცხვი...">
+                        </div>
+                        <div style="background:rgba(0,0,0,0.35); padding:16px; border-radius:12px; border:1px solid #38bdf8;">
+                            <div style="font-size:0.88rem; color:#94a3b8;">მიმდევრობა B (გეომეტრიული პროგრესია ×3):</div>
+                            <div style="font-size:1.3rem; font-weight:bold; color:#38bdf8; margin:10px 0;">1, 3, 9, [ ? ], 81</div>
+                            <input type="number" id="r2s1-b" class="input-field" placeholder="შეიყვანე რიცხვი...">
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (room === 2 && stage === 2) {
+                return `
+                    <h3 style="color:#38bdf8; margin-bottom:8px;">კოდური მექანიზმი: გახსენი 3-ნიშნა საკეტი</h3>
+                    <ul style="color:#cbd5e1; font-size:0.92rem; margin-left:20px; line-height:1.6;">
+                        <li><strong>I ციფრი:</strong> უმცირესი კენტი მარტივი რიცხვი.</li>
+                        <li><strong>II ციფრი:</strong> √144-ის ნახევარი.</li>
+                        <li><strong>III ციფრი:</strong> 2-ის კუბი (2³).</li>
+                    </ul>
+                    <div class="wheel-lock">
+                        <div class="wheel-unit">
+                            <button class="btn btn-outline btn-sm" onclick="spinWheel(0, 1)">▲</button>
+                            <div class="wheel-val" id="wheel-0">0</div>
+                            <button class="btn btn-outline btn-sm" onclick="spinWheel(0, -1)">▼</button>
+                        </div>
+                        <div class="wheel-unit">
+                            <button class="btn btn-outline btn-sm" onclick="spinWheel(1, 1)">▲</button>
+                            <div class="wheel-val" id="wheel-1">0</div>
+                            <button class="btn btn-outline btn-sm" onclick="spinWheel(1, -1)">▼</button>
+                        </div>
+                        <div class="wheel-unit">
+                            <button class="btn btn-outline btn-sm" onclick="spinWheel(2, 1)">▲</button>
+                            <div class="wheel-val" id="wheel-2">0</div>
+                            <button class="btn btn-outline btn-sm" onclick="spinWheel(2, -1)">▼</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- ოთახი 3: კიბერუსაფრთხოება ---
+            if (room === 3 && stage === 1) {
+                return `
+                    <h3 style="color:#10b981; margin-bottom:10px;">ფიშინგის ფილტრი: გააანალიზე 3 გზავნილი</h3>
+                    <div class="msg-card">
+                        <strong>გზავნილი #1:</strong> სკოლის ბიბლიოთეკის შეხსენება წიგნის დაბრუნების ვადის შესახებ (ბმულისა და პაროლის მოთხოვნის გარეშე).
+                    </div>
+                    <div class="msg-card" style="border-color:#ef4444;">
+                        <strong>გზავნილი #2 (გამომგზავნი: alert@paypa1-security-check.xyz):</strong> „სასწრაფო! თქვენი ანგარიში დაიბლოკება 10 წუთში! გადადით ბმულზე და დაუყოვნებლივ შეიყვანეთ პაროლი!“
+                    </div>
+                    <div class="msg-card">
+                        <strong>გზავნილი #3:</strong> ამინდის ავტომატური პროგნოზი ოფიციალური საინფორმაციო პორტალიდან.
+                    </div>
+
+                    <div style="margin-top:12px;">
+                        <label style="font-weight:600; display:block; margin-bottom:6px;">ა. რომელი გზავნილია ფიშინგ-შეტევა?</label>
+                        <select id="r3s1-which" class="input-field" style="margin-bottom:12px;">
+                            <option value="">აირჩიე გზავნილი...</option>
+                            <option value="1">გზავნილი #1</option>
+                            <option value="2">გზავნილი #2</option>
+                            <option value="3">გზავნილი #3</option>
+                        </select>
+
+                        <label style="font-weight:600; display:block; margin-bottom:6px;">ბ. მონიშნე ფიშინგის 3 საფრთხის ნიშანი:</label>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
+                            <label style="background:rgba(255,255,255,0.05); padding:10px; border-radius:8px; cursor:pointer;">
+                                <input type="checkbox" id="r3s1-c1"> ყალბი დომენი (paypa1...xyz)
+                            </label>
+                            <label style="background:rgba(255,255,255,0.05); padding:10px; border-radius:8px; cursor:pointer;">
+                                <input type="checkbox" id="r3s1-c2"> ნაჩქარევი მოთხოვნა და პანიკა
+                            </label>
+                            <label style="background:rgba(255,255,255,0.05); padding:10px; border-radius:8px; cursor:pointer;">
+                                <input type="checkbox" id="r3s1-c3"> პაროლის გამოძალვა ბმულით
+                            </label>
+                            <label style="background:rgba(255,255,255,0.05); padding:10px; border-radius:8px; cursor:pointer;">
+                                <input type="checkbox" id="r3s1-c4"> ტექსტში ციფრი 10-ის გამოყენება
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (room === 3 && stage === 2) {
+                return `
+                    <h3 style="color:#10b981; margin-bottom:8px;">ენერგო-ბარიერის კოდი: შექმენი მძლავრი პაროლი</h3>
+                    <input type="text" id="r3s2-pwd" class="input-field" placeholder="შეიყვანე ახალი პაროლი..." oninput="liveCheckPwd()">
+                    <div class="pwd-meter">
+                        <div class="pwd-badge" id="p-len">❌ მინიმუმ 10 სიმბოლო</div>
+                        <div class="pwd-badge" id="p-up">❌ მინიმუმ 1 დიდი ასო (A-Z)</div>
+                        <div class="pwd-badge" id="p-num">❌ მინიმუმ 1 ციფრი (0-9)</div>
+                        <div class="pwd-badge" id="p-sp">❌ სპეციალური სიმბოლო (!@#$...)</div>
+                    </div>
+                `;
+            }
+
+            // --- ოთახი 4: მედიაწიგნიერება ---
+            if (room === 4 && stage === 1) {
+                return `
+                    <h3 style="color:#c084fc; margin-bottom:10px;">კლიკბეიტის ლაბირინთი: განაცალკევე ფაქტი და კლიკბეიტი</h3>
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                        <div class="msg-card">
+                            <p style="margin-bottom:8px;">1. „შოკი!! მეცნიერებმა აღმოაჩინეს უხილავი პლანეტა — გააზიარე სასწრაფოდ, სანამ დამალეს!!“</p>
+                            <select id="r4s1-1" class="input-field" style="padding:8px;">
+                                <option value="">შეაფასე სათაური...</option>
+                                <option value="fact">✅ სანდო ჟურნალისტური ფაქტი</option>
+                                <option value="click">🚫 მანიპულაციური კლიკბეიტი</option>
+                            </select>
+                        </div>
+                        <div class="msg-card">
+                            <p style="margin-bottom:8px;">2. „საქართველოს ეროვნული მუზეუმის არქეოლოგიურმა ექსპედიციამ ანტიკური ხანის მონეტები გამოიკვლია.“</p>
+                            <select id="r4s1-2" class="input-field" style="padding:8px;">
+                                <option value="">შეაფასე სათაური...</option>
+                                <option value="fact">✅ სანდო ჟურნალისტური ფაქტი</option>
+                                <option value="click">🚫 მანიპულაციური კლიკბეიტი</option>
+                            </select>
+                        </div>
+                        <div class="msg-card">
+                            <p style="margin-bottom:8px;">3. „დაუჯერებელია! დააჭირე აქ და გაიგე, რატომ გაქრება ინტერნეტი ხვალ დილით!“</p>
+                            <select id="r4s1-3" class="input-field" style="padding:8px;">
+                                <option value="">შეაფასე სათაური...</option>
+                                <option value="fact">✅ სანდო ჟურნალისტური ფაქტი</option>
+                                <option value="click">🚫 მანიპულაციური კლიკბეიტი</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (room === 4 && stage === 2) {
+                return `
+                    <h3 style="color:#c084fc; margin-bottom:10px;">ფაქტების გადამოწმების პულტი</h3>
+                    <div style="display:flex; flex-direction:column; gap:12px;">
+                        <div class="msg-card">
+                            <div style="margin-bottom:6px;"><strong>სიტუაცია 1:</strong> სოც. ქსელში ვრცელდება ფოტო, თითქოს გუშინ თბილისში თოვლი მოვიდა. როგორ გადაამოწმებ?</div>
+                            <select id="r4s2-1" class="input-field" style="padding:8px;">
+                                <option value="">აირჩიე მეთოდი...</option>
+                                <option value="reverse">სურათის უკუძიება (Reverse Image Search)</option>
+                                <option value="primary">პირველწყაროს ძიება</option>
+                                <option value="author">ავტორის გადამოწმება</option>
+                            </select>
+                        </div>
+                        <div class="msg-card">
+                            <div style="margin-bottom:6px;"><strong>სიტუაცია 2:</strong> უცნობი ბლოგი აქვეყნებს ახალ კანონპროექტს. სად ნახავ ორიგინალ დოკუმენტს?</div>
+                            <select id="r4s2-2" class="input-field" style="padding:8px;">
+                                <option value="">აირჩიე მეთოდი...</option>
+                                <option value="reverse">სურათის უკუძიება</option>
+                                <option value="primary">პირველწყაროს ძიება (ოფიციალური უწყების საიტი)</option>
+                                <option value="author">ავტორის გადამოწმება</option>
+                            </select>
+                        </div>
+                        <div class="msg-card">
+                            <div style="margin-bottom:6px;"><strong>სიტუაცია 3:</strong> სტატიაში მოყვანილია „პროფესორის“ კომენტარი. როგორ დაადგენ, ნამდვილად არსებობს თუ არა ეს ექსპერტი?</div>
+                            <select id="r4s2-3" class="input-field" style="padding:8px;">
+                                <option value="">აირჩიე მეთოდი...</option>
+                                <option value="reverse">სურათის უკუძიება</option>
+                                <option value="primary">პირველწყაროს ძიება</option>
+                                <option value="author">ავტორისა და ექსპერტის გადამოწმება</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- ოთახი 5: ხელოვნური ინტელექტი ---
+            if (room === 5 && stage === 1) {
+                return `
+                    <h3 style="color:#22d3ee; margin-bottom:10px;">ჰალუცინაციის დეტექტორი</h3>
+                    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+                        <label class="msg-card" style="cursor:pointer;">
+                            <input type="radio" name="r5s1-hal" value="1">
+                            <strong>პასუხი #1:</strong> „სინათლის სიჩქარე ვაკუუმში დაახლოებით 300 000 კმ/წმ-ია.“
+                        </label>
+                        <label class="msg-card" style="cursor:pointer;">
+                            <input type="radio" name="r5s1-hal" value="2">
+                            <strong>პასუხი #2:</strong> „ადამიანმა მთვარეზე პირველად ფეხი 2015 წელს დადგა კოსმოსური ხომალდით აპოლო 11.“
+                        </label>
+                        <label class="msg-card" style="cursor:pointer;">
+                            <input type="radio" name="r5s1-hal" value="3">
+                            <strong>პასუხი #3:</strong> „ფოტოსინთეზის პროცესში მცენარეები მზის ენერგიის დახმარებით გამოყოფენ ჟანგბადს.“
+                        </label>
+                    </div>
+
+                    <label style="font-weight:600; display:block; margin-bottom:6px;">აირჩიე სწორი დასაბუთება, რატომ არის არჩეული პასუხი AI ჰალუცინაცია:</label>
+                    <select id="r5s1-reason" class="input-field">
+                        <option value="">აირჩიე დასაბუთება...</option>
+                        <option value="wrong1">რადგან სინათლის სიჩქარე 100 კმ/სთ-ია.</option>
+                        <option value="correct">რადგან „აპოლო 11“ მთვარეზე 1969 წელს დაეშვა და არა 2015 წელს — AI-მ თარიღი გამოიგონა.</option>
+                        <option value="wrong2">რადგან მცენარეები მხოლოდ ღამით იზრდებიან.</option>
+                    </select>
+                `;
+            }
+
+            if (room === 5 && stage === 2) {
+                return `
+                    <h3 style="color:#22d3ee; margin-bottom:8px;">მინი-კლასიფიკატორის გაწვრთნა</h3>
+                    <p style="font-size:0.9rem; color:#cbd5e1; margin-bottom:12px;">დაახარისხე 4 ნიმუში, რათა AI მოდელმა ისწავლოს განსხვავება:</p>
+                    <div class="ai-sample-row">
+                        <span>☀️ მზის ელექტროსადგური</span>
+                        <select id="ai-s1" class="input-field" style="width:auto; padding:6px 12px;" onchange="updateAITrainingBar()">
+                            <option value="">აირჩიე კლასი...</option>
+                            <option value="renew">განახლებადი ენერგია</option>
+                            <option value="fossil">წიაღისეული საწვავი</option>
+                        </select>
+                    </div>
+                    <div class="ai-sample-row">
+                        <span>⛏️ ქვანახშირის თბოსადგური</span>
+                        <select id="ai-s2" class="input-field" style="width:auto; padding:6px 12px;" onchange="updateAITrainingBar()">
+                            <option value="">აირჩიე კლასი...</option>
+                            <option value="renew">განახლებადი ენერგია</option>
+                            <option value="fossil">წიაღისეული საწვავი</option>
+                        </select>
+                    </div>
+                    <div class="ai-sample-row">
+                        <span>💨 ქარის ტურბინები</span>
+                        <select id="ai-s3" class="input-field" style="width:auto; padding:6px 12px;" onchange="updateAITrainingBar()">
+                            <option value="">აირჩიე კლასი...</option>
+                            <option value="renew">განახლებადი ენერგია</option>
+                            <option value="fossil">წიაღისეული საწვავი</option>
+                        </select>
+                    </div>
+                    <div class="ai-sample-row">
+                        <span>🔥 ბუნებრივი აირი</span>
+                        <select id="ai-s4" class="input-field" style="width:auto; padding:6px 12px;" onchange="updateAITrainingBar()">
+                            <option value="">აირჩიე კლასი...</option>
+                            <option value="renew">განახლებადი ენერგია</option>
+                            <option value="fossil">წიაღისეული საწვავი</option>
+                        </select>
+                    </div>
+
+                    <div style="margin-top:12px; display:flex; justify-content:space-between; font-size:0.88rem; color:#67e8f9;">
+                        <span>AI მოდელის სიზუსტე:</span>
+                        <span id="ai-acc-text">0%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="ai-acc-bar"></div>
+                    </div>
+                `;
+            }
+
+            return '';
+        }
+
+        /* ==========================================================================
+           7. დამხმარე ინტერაქტიული ფუნქციები თავსატეხებისთვის
+           ========================================================================== */
+        let chronoPicked = [];
+        const kingsData = [
+            { id: 'tamar', label: 'თამარ მეფე' },
+            { id: 'parnavaz', label: 'ფარნავაზ I' },
+            { id: 'david', label: 'დავით აღმაშენებელი' },
+            { id: 'vakhtang', label: 'ვახტანგ გორგასალი' }
+        ];
+
+        function initChronoStones() {
+            chronoPicked = [];
+            const box = document.getElementById('chrono-stones-box');
+            box.innerHTML = '';
+            kingsData.forEach(k => {
+                const btn = document.createElement('button');
+                btn.className = 'stone-btn';
+                btn.id = `stone-${k.id}`;
+                btn.textContent = k.label;
+                btn.onclick = () => pickStone(k.id, k.label);
+                box.appendChild(btn);
+            });
+            document.getElementById('chrono-selected-display').textContent = 'არჩეული თანმიმდევრობა: —';
+        }
+
+        function pickStone(id, label) {
+            if (chronoPicked.some(item => item.id === id)) return;
+            playSound('click');
+            chronoPicked.push({ id, label });
+            const btn = document.getElementById(`stone-${id}`);
+            btn.classList.add('picked');
+            btn.disabled = true;
+            btn.textContent = `${chronoPicked.length}. ${label}`;
+            document.getElementById('chrono-selected-display').textContent =
+                'არჩეული თანმიმდევრობა: ' + chronoPicked.map(x => x.label).join(' → ');
+        }
+
+        function resetChronoStones() {
+            playSound('click');
+            initChronoStones();
+        }
+
+        let wheelValues = [0, 0, 0];
+        function initMathWheels() {
+            wheelValues = [0, 0, 0];
+        }
+
+        function spinWheel(idx, delta) {
+            playSound('click');
+            wheelValues[idx] = (wheelValues[idx] + delta + 10) % 10;
+            document.getElementById(`wheel-${idx}`).textContent = wheelValues[idx];
+        }
+
+        function liveCheckPwd() {
+            const p = document.getElementById('r3s2-pwd').value;
+            const c1 = p.length >= 10;
+            const c2 = /[A-Z]/.test(p);
+            const c3 = /[0-9]/.test(p);
+            const c4 = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(p);
+
+            setPwdBadge('p-len', c1, 'მინიმუმ 10 სიმბოლო');
+            setPwdBadge('p-up', c2, 'მინიმუმ 1 დიდი ასო (A-Z)');
+            setPwdBadge('p-num', c3, 'მინიმუმ 1 ციფრი (0-9)');
+            setPwdBadge('p-sp', c4, 'სპეციალური სიმბოლო (!@#$...)');
+
+            return c1 && c2 && c3 && c4;
+        }
+
+        function setPwdBadge(id, ok, text) {
+            const el = document.getElementById(id);
+            el.className = 'pwd-badge' + (ok ? ' ok' : '');
+            el.textContent = (ok ? '✅ ' : '❌ ') + text;
+        }
+
+        function updateAITrainingBar() {
+            let correct = 0;
+            if (document.getElementById('ai-s1').value === 'renew') correct++;
+            if (document.getElementById('ai-s2').value === 'fossil') correct++;
+            if (document.getElementById('ai-s3').value === 'renew') correct++;
+            if (document.getElementById('ai-s4').value === 'fossil') correct++;
+
+            const pct = correct * 25;
+            document.getElementById('ai-acc-text').textContent = pct + '%';
+            document.getElementById('ai-acc-bar').style.width = pct + '%';
+        }
+
+        /* ==========================================================================
+           8. პასუხების შემოწმება, მინიშნებები და კრისტალების მოპოვება
+           ========================================================================== */
+        function showRoomHint() {
+            playSound('click');
+            const hintEl = document.getElementById('room-hint');
+            if (hintEl.style.display === 'block') {
+                hintEl.style.display = 'none';
+                return;
+            }
+            const key = state.currentStage === 1 ? 'h1' : 'h2';
+            hintEl.textContent = roomsMeta[state.currentRoom][key];
+            hintEl.style.display = 'block';
+            state.score = Math.max(10, state.score - 5);
+            document.getElementById('hud-score').textContent = state.score;
+        }
+
+        function showRoomFeedback(ok, msg) {
+            const fb = document.getElementById('room-feedback');
+            fb.className = 'feedback-box ' + (ok ? 'success' : 'error');
+            fb.innerHTML = msg;
+            fb.style.display = 'block';
+        }
+
+        function verifyCurrentStage() {
+            const r = state.currentRoom;
+            const s = state.currentStage;
+            state.attempts++;
+            document.getElementById('hud-attempts').textContent = state.attempts;
+            let passed = false;
+            let explanation = '';
+
+            // ოთახი 1
+            if (r === 1 && s === 1) {
+                const v1 = document.getElementById('r1s1-1').value;
+                const v2 = document.getElementById('r1s1-2').value;
+                const v3 = document.getElementById('r1s1-3').value;
+                passed = (v1 === 'asom' && v2 === 'nuskh' && v3 === 'mkhed');
+                explanation = passed
+                    ? 'ბრავო! ქართული დამწერლობის სამივე სახეობა (ასომთავრული, ნუსხური, მხედრული) იუნესკოს არამატერიალური კულტურული მემკვიდრეობის ძეგლია.'
+                    : 'შეუსაბამობაა! გაიხსენე: Ⴀ — ასომთავრულია, ⴀ — ნუსხური, ხოლო ა — მხედრული.';
+            } else if (r === 1 && s === 2) {
+                const order = chronoPicked.map(x => x.id).join(',');
+                passed = (order === 'parnavaz,vakhtang,david,tamar');
+                explanation = passed
+                    ? 'ზუსტი ქრონოლოგიაა! ფარნავაზ I (ძვ. წ. III ს.) → ვახტანგ გორგასალი (V ს.) → დავით აღმაშენებელი (XI-XII სს.) → თამარ მეფე (XII-XIII სს.).'
+                    : 'თანმიმდევრობა არაზუსტია! დააწკაპუნე „გასუფთავებას“ და დაიწყე ფარნავაზ I-ით.';
+            }
+
+            // ოთახი 2
+            else if (r === 2 && s === 1) {
+                const a = document.getElementById('r2s1-a').value.trim();
+                const b = document.getElementById('r2s1-b').value.trim();
+                passed = (a === '8' && b === '27');
+                explanation = passed
+                    ? 'ალგორითმი ზუსტია! 3 + 5 = 8 (ფიბონაჩი) და 9 × 3 = 27 (გეომეტრიული პროგრესია).'
+                    : 'გამოთვლა არაზუსტია. შეამოწმე ორივე მიმდევრობის კანონზომიერება!';
+            } else if (r === 2 && s === 2) {
+                passed = (wheelValues[0] === 3 && wheelValues[1] === 6 && wheelValues[2] === 8);
+                explanation = passed
+                    ? 'საკეტი გაიხსნა! კოდი 3-6-8 სწორია (მარტივი რიცხვი 3, √144/2 = 6, 2³ = 8).'
+                    : 'საკეტი არ გაიხსნა. გადაამოწმე სამივე მათემატიკური პირობა!';
+            }
+
+            // ოთახი 3
+            else if (r === 3 && s === 1) {
+                const w = document.getElementById('r3s1-which').value;
+                const c1 = document.getElementById('r3s1-c1').checked;
+                const c2 = document.getElementById('r3s1-c2').checked;
+                const c3 = document.getElementById('r3s1-c3').checked;
+                const c4 = document.getElementById('r3s1-c4').checked;
+                passed = (w === '2' && c1 && c2 && c3 && !c4);
+                explanation = passed
+                    ? 'შესანიშნავი კიბერ-ანალიზია! გზავნილი #2 კლასიკური ფიშინგ-შეტევაა ყალბი დომენითა და პანიკის შექმნით.'
+                    : 'შეამოწმე: ფიშინგი არის გზავნილი #2, ხოლო საფრთხის 3 ნიშანია ყალბი დომენი, ნაჩქარევი მოთხოვნა და პაროლის გამოძალვა.';
+            } else if (r === 3 && s === 2) {
+                passed = liveCheckPwd();
+                explanation = passed
+                    ? 'ენერგო-ბარიერი მოხსნილია! ასეთი მძლავრი პაროლის გატეხვა პრაქტიკულად შეუძლებელია.'
+                    : 'პაროლი ჯერ კიდევ სუსტია. შეასრულე ოთხივე მწვანე ინდიკატორი!';
+            }
+
+            // ოთახი 4
+            else if (r === 4 && s === 1) {
+                const n1 = document.getElementById('r4s1-1').value;
+                const n2 = document.getElementById('r4s1-2').value;
+                const n3 = document.getElementById('r4s1-3').value;
+                passed = (n1 === 'click' && n2 === 'fact' && n3 === 'click');
+                explanation = passed
+                    ? 'კრიტიკული აზროვნების გამარჯვება! 1-ლი და მე-3 სათაურები ემოციური კლიკბეიტია, მე-2 კი — გადამოწმებადი ფაქტი.'
+                    : 'გადაამოწმე სათაურები: სენსაციური ძახილის ნიშნები კლიკბეიტის მთავარი ნიშანია.';
+            } else if (r === 4 && s === 2) {
+                const m1 = document.getElementById('r4s2-1').value;
+                const m2 = document.getElementById('r4s2-2').value;
+                const m3 = document.getElementById('r4s2-3').value;
+                passed = (m1 === 'reverse' && m2 === 'primary' && m3 === 'author');
+                explanation = passed
+                    ? 'შუქურა განათდა! სურათის უკუძიება, პირველწყარო და ავტორის გადამოწმება ფაქტჩეკინგის ოქროს წესებია.'
+                    : 'შეუსაბამობაა ფაქტების გადამოწმების ინსტრუმენტებში. სცადე თავიდან!';
+            }
+
+            // ოთახი 5
+            else if (r === 5 && s === 1) {
+                const rad = document.querySelector('input[name="r5s1-hal"]:checked');
+                const reas = document.getElementById('r5s1-reason').value;
+                passed = (rad && rad.value === '2' && reas === 'correct');
+                explanation = passed
+                    ? 'ზუსტია! AI ზოგჯერ თავდაჯერებულად იგონებს მცდარ თარიღებს („ჰალუცინაცია“), ამიტომ ფაქტების გადამოწმება აუცილებელია.'
+                    : 'აირჩიე მცდარი ფაქტი მთვარეზე დაშვების თარიღის შესახებ და მისი სწორი დასაბუთება.';
+            } else if (r === 5 && s === 2) {
+                const a1 = document.getElementById('ai-s1').value;
+                const a2 = document.getElementById('ai-s2').value;
+                const a3 = document.getElementById('ai-s3').value;
+                const a4 = document.getElementById('ai-s4').value;
+                passed = (a1 === 'renew' && a2 === 'fossil' && a3 === 'renew' && a4 === 'fossil');
+                explanation = passed
+                    ? 'AI მოდელმა 100%-იანი სიზუსტით ისწავლა! მთავარი პორტალი გახსნილია!'
+                    : 'მოდელის სიზუსტე არ არის 100%. გადაამოწმე განახლებადი და წიაღისეული ენერგიის წყაროები.';
+            }
+
+            if (passed) {
+                if (s === 1) {
+                    playSound('success');
+                    showRoomFeedback(true, `✅ <strong>დაბრკოლება 1 გადალახულია!</strong> ${explanation}<br><em>გადადიხარ ოთახის მთავარ თავსატეხზე...</em>`);
+                    setTimeout(() => {
+                        state.currentStage = 2;
+                        renderStage();
+                    }, 1500);
+                } else {
+                    playSound('crystal');
+                    state.completedRooms[r - 1] = true;
+                    document.getElementById(`cryst-${r}`).classList.add('collected');
+                    if (state.unlockedRoom === r && r < 5) {
+                        state.unlockedRoom = r + 1;
+                    }
+                    showRoomFeedback(true, `💎 <strong>გილოცავ! მოიპოვე ცოდნის კრისტალი #${r}!</strong> ${explanation}<br><em>ბრუნდები კუნძულის რუკაზე...</em>`);
+                    setTimeout(() => {
+                        returnToMap();
+                    }, 1800);
+                }
+            } else {
+                state.lives = Math.max(0, state.lives - 1);
+                updateHeartsUI();
+                state.score = Math.max(10, state.score - 5);
+                document.getElementById('hud-score').textContent = state.score;
+
+                const encounterBox = document.querySelector('.encounter-container');
+                if (encounterBox) {
+                    encounterBox.classList.remove('shake-box');
+                    void encounterBox.offsetWidth;
+                    encounterBox.classList.add('shake-box');
+                }
+
+                if (state.lives === 0) {
+                    playSound('defeat');
+                    triggerDefeatScreen(r, s, explanation);
+                } else {
+                    playSound('error');
+                    showRoomFeedback(
+                        false,
+                        `❌ <strong>მცდელობა წარუმატებელია! დაკარგე 1 გული (დარჩენილია ${state.lives} ❤️):</strong><br>${explanation}`
+                    );
+                }
+            }
+        }
+
+        /* ==========================================================================
+           8.1. დამარცხების ეკრანის მართვა (Defeat Screen)
+           ========================================================================== */
+        function triggerDefeatScreen(roomNum, stageNum, reason) {
+            const meta = roomsMeta[roomNum];
+            const playerChar = getCharacterById(state.avatar);
+            const compData = (stageNum === 1 ? meta.companions1 : meta.companions2)[0];
+            let companionChar = getCharacterById(compData.id);
+            if (companionChar.id === playerChar.id) {
+                companionChar = getCharacterById(playerChar.id === 'ana' ? 'giorgi' : 'ana');
+            }
+
+            document.getElementById('defeat-avatars-row').innerHTML = `
+                <div style="text-align:center;">
+                    ${playerChar.svg}
+                    <div style="font-size:0.85rem; color:${playerChar.accent}; font-weight:700; margin-top:4px;">${state.playerName}</div>
+                </div>
+                <div style="font-size:1.6rem;">💔</div>
+                <div style="text-align:center;">
+                    ${companionChar.svg}
+                    <div style="font-size:0.85rem; color:${companionChar.accent}; font-weight:700; margin-top:4px;">${companionChar.name}</div>
+                </div>
+            `;
+
+            document.getElementById('defeat-message').innerHTML = `
+                სამწუხაროდ, ენერგია ამოგეწურა! <strong>„${meta.title}“</strong> (ეტაპი ${stageNum}) ამჯერად გადაულახავი აღმოჩნდა.<br>
+                <span style="color:#fca5a5; font-size:0.9rem;">მიზეზი: ${reason}</span><br>
+                <span style="color:#94a3b8; font-size:0.88rem;">დაგროვებული ქულა: <strong>${state.score}</strong> • სულ მცდელობა: <strong>${state.attempts}</strong></span>
+            `;
+
+            const hintKey = stageNum === 1 ? 'h1' : 'h2';
+            document.getElementById('defeat-tip').innerHTML = `💡 <strong>${companionChar.name}-ის რჩევა:</strong> ${meta[hintKey]}`;
+
+            document.getElementById('defeat-overlay').classList.add('active');
+        }
+
+        function retryCurrentRoom() {
+            playSound('click');
+            document.getElementById('defeat-overlay').classList.remove('active');
+            state.lives = state.maxLives;
+            state.currentStage = 1;
+            updateHeartsUI();
+            renderStage();
+        }
+
+        /* ==========================================================================
+           9. ფინალური სერტიფიკატის გენერაცია და ფოიერვერკი (Canvas Fireworks)
+           ========================================================================== */
+        let fwAnimId = null;
+        let fwParticles = [];
+        let fwRockets = [];
+
+        function renderWinCrew() {
+            const crewContainer = document.getElementById('win-celebration-crew');
+            if (!crewContainer) return;
+            crewContainer.innerHTML = '';
+            characterRoster.forEach(c => {
+                const badge = document.createElement('div');
+                badge.className = 'crew-badge';
+                badge.style.borderColor = c.accent;
+                badge.innerHTML = `
+                    ${c.svg.replace('width="68" height="68"', 'width="44" height="44"')}
+                    <span style="color:${c.accent}; margin-top:4px;">${c.name}</span>
+                `;
+                crewContainer.appendChild(badge);
+            });
+        }
+
+        function launchFireworksBurst() {
+            const canvas = document.getElementById('fireworks-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            canvas.style.display = 'block';
+
+            if (fwAnimId) cancelAnimationFrame(fwAnimId);
+            fwParticles = [];
+            fwRockets = [];
+
+            const palette = ['#fbbf24', '#38bdf8', '#10b981', '#a855f7', '#f472b6', '#fb923c', '#22d3ee', '#ffffff'];
+
+            function spawnRocket() {
+                fwRockets.push({
+                    x: canvas.width * (0.15 + Math.random() * 0.7),
+                    y: canvas.height + 10,
+                    vx: (Math.random() - 0.5) * 3,
+                    vy: -(9 + Math.random() * 5),
+                    targetY: canvas.height * (0.12 + Math.random() * 0.35),
+                    color: palette[Math.floor(Math.random() * palette.length)]
+                });
+            }
+
+            function explode(x, y, color) {
+                playSound('firework');
+                const count = 58;
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+                    const speed = 2 + Math.random() * 5.5;
+                    fwParticles.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        decay: 0.013 + Math.random() * 0.012,
+                        color: i % 3 === 0 ? '#ffffff' : color,
+                        size: 2.2 + Math.random() * 2.2
+                    });
+                }
+            }
+
+            // საწყისი ზალპი
+            for (let i = 0; i < 4; i++) {
+                setTimeout(spawnRocket, i * 260);
+            }
+
+            let frames = 0;
+            const maxFrames = 420; // ~7 წამიანი სადღესასწაულო ფოიერვერკი
+
+            function animateFW() {
+                frames++;
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.globalCompositeOperation = 'lighter';
+
+                if (frames < 280 && frames % 28 === 0) {
+                    spawnRocket();
+                }
+
+                for (let i = fwRockets.length - 1; i >= 0; i--) {
+                    const r = fwRockets[i];
+                    r.x += r.vx;
+                    r.y += r.vy;
+                    r.vy += 0.14;
+
+                    ctx.beginPath();
+                    ctx.arc(r.x, r.y, 3, 0, Math.PI * 2);
+                    ctx.fillStyle = r.color;
+                    ctx.fill();
+
+                    if (r.y <= r.targetY || r.vy >= 0) {
+                        explode(r.x, r.y, r.color);
+                        fwRockets.splice(i, 1);
+                    }
+                }
+
+                for (let i = fwParticles.length - 1; i >= 0; i--) {
+                    const p = fwParticles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.06; // გრავიტაცია
+                    p.vx *= 0.985;
+                    p.alpha -= p.decay;
+
+                    if (p.alpha <= 0) {
+                        fwParticles.splice(i, 1);
+                        continue;
+                    }
+
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                if (frames < maxFrames || fwParticles.length > 0 || fwRockets.length > 0) {
+                    fwAnimId = requestAnimationFrame(animateFW);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    canvas.style.display = 'none';
+                }
+            }
+
+            fwAnimId = requestAnimationFrame(animateFW);
+        }
+
+        function openFinalCertificate() {
+            playSound('crystal');
+            document.getElementById('win-name').textContent = state.playerName;
+            switchScreen('screen-win');
+            renderWinCrew();
+            drawCertificate();
+            launchFireworksBurst();
+        }
+
+        function drawCertificate() {
+            const canvas = document.getElementById('cert-canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const char = getCharacterById(state.avatar);
+
+            // ფონის გრადიენტი
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, '#091122');
+            grad.addColorStop(0.5, '#172554');
+            grad.addColorStop(1, '#091122');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            // გარე ოქროს ჩარჩო
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 7;
+            ctx.strokeRect(22, 22, w - 44, h - 44);
+
+            // შიდა დეკორატიული ჩარჩო
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(36, 36, w - 72, h - 72);
+
+            // ქართული კალიგრაფიული/ორნამენტული ვარდულები კუთხეებში
+            [
+                [56, 56], [w - 56, 56], [56, h - 56], [w - 56, h - 56]
+            ].forEach(([cx, cy]) => {
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 2;
+                for (let i = 0; i < 8; i++) {
+                    ctx.rotate(Math.PI / 4);
+                    ctx.beginPath();
+                    ctx.arc(0, 9, 6, 0, Math.PI);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            });
+
+            // სათაურები
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 19px "Segoe UI", sans-serif';
+            ctx.fillText('საგანმანათლებლო სათავგადასავლო ექსპედიცია • ცოდნის კუნძული', w / 2, 102);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 48px "Segoe UI", serif';
+            ctx.fillText('სერტიფიკატი', w / 2, 162);
+
+            // გამყოფი ხაზი
+            ctx.beginPath();
+            ctx.moveTo(w / 2 - 200, 182);
+            ctx.lineTo(w / 2 + 200, 182);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '20px "Segoe UI", sans-serif';
+            ctx.fillText('წინამდებარე სერტიფიკატით დასტურდება, რომ', w / 2, 232);
+
+            // მოსწავლის სახელი და გვარი
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 42px "Segoe UI", sans-serif';
+            ctx.fillText(state.playerName, w / 2, 290);
+
+            ctx.beginPath();
+            ctx.moveTo(w / 2 - 250, 308);
+            ctx.lineTo(w / 2 + 250, 308);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '18.5px "Segoe UI", sans-serif';
+            ctx.fillText('წარმატებით გადალახა 5 მცველის ორეტაპიანი გამოწვევები (ისტორია, მათემატიკა,', w / 2, 350);
+            ctx.fillText('კიბერუსაფრთხოება, მედიაწიგნიერება, ხელოვნური ინტელექტი) და მიენიჭა წოდება:', w / 2, 380);
+
+            // სტატუსის ბეჯი
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+            ctx.fillRect(w / 2 - 280, 405, 560, 54);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(w / 2 - 280, 405, 560, 54);
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 23px "Segoe UI", sans-serif';
+            ctx.fillText('💎 ცოდნის კუნძულის 5 მცველის გამარჯვებული', w / 2, 440);
+
+            // არჩეული პერსონაჟის ილუსტრაცია სერტიფიკატზე
+            const charImg = new Image();
+            const svgBlob = new Blob([char.svg.replace('width="68" height="68"', 'width="92" height="92"')], { type: 'image/svg+xml;charset=utf-8' });
+            const svgUrl = URL.createObjectURL(svgBlob);
+            charImg.onload = function () {
+                ctx.drawImage(charImg, w - 165, 82, 92, 92);
+                ctx.fillStyle = char.accent;
+                ctx.font = 'bold 14px "Segoe UI", sans-serif';
+                ctx.fillText(`${char.name}`, w - 119, 190);
+                URL.revokeObjectURL(svgUrl);
+            };
+            charImg.src = svgUrl;
+
+            // თარიღი, ქულა და ბეჭედი
+            const d = new Date();
+            const dateStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '17px "Segoe UI", sans-serif';
+            ctx.fillText(`თარიღი: ${dateStr}`, 80, 535);
+
+            ctx.textAlign = 'right';
+            ctx.fillText(`მოპოვებული ქულა: ${state.score} / 100`, w - 80, 535);
+
+            ctx.textAlign = 'center';
+            ctx.beginPath();
+            ctx.arc(w / 2, 530, 35, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+            ctx.fill();
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#6ee7b7';
+            ctx.font = 'bold 13px "Segoe UI", sans-serif';
+            ctx.fillText('5 კრისტალი', w / 2, 534);
+        }
+
+        renderCharacterRoster();
+        syncSelectedAvatarVisuals();
+
+        function downloadCert() {
+            const canvas = document.getElementById('cert-canvas');
+            const link = document.createElement('a');
+            const cleanName = state.playerName.replace(/\s+/g, '_');
+            link.download = `ცოდნის_კუნძული_${cleanName}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function printCert() {
+            const dataUrl = document.getElementById('cert-canvas').toDataURL('image/png');
+            const win = window.open('', '_blank');
+            win.document.write(`
+                <html><head><title>სერტიფიკატის ბეჭდვა</title></head>
+                <body style="margin:0;display:flex;justify-content:center;align-items:center;height:100vh;">
+                    <img src="${dataUrl}" style="max-width:100%;height:auto;" onload="window.print();window.close();">
+                </body></html>
+            `);
+            win.document.close();
+        }
+
+        /* ==========================================================================
+           10. სამგანზომილებიანი პიქსელ თამაშის ძრავა (3D Voxel Pixel Engine)
+           ========================================================================== */
+        const voxelState = {
+            active: false,
+            animId: null,
+            camAngle: 0, // 0, 1, 2, 3 (90-გრადუსიანი 3D ბრუნვები)
+            gridSize: 15,
+            px: 3,
+            pz: 11,
+            renderX: 3,
+            renderZ: 11,
+            targetQueue: [],
+            walkPhase: 0,
+            starsCollected: new Set(),
+            portalCooldown: 0
+        };
+
+        // 15x15 კუნძულის სიმაღლეების და ბლოკების რუკა (0=წყალი, 1=ქვიშა, 2=ბალახი, 3=ქვის ბილიკი, 4=მაღალი ბორცვი)
+        const voxelTerrain = [
+            [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+            [0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],
+            [0,0,0,1,2,2,2,4,2,2,2,1,0,0,0],
+            [0,0,1,2,2,3,3,3,3,3,2,2,1,0,0],
+            [0,1,2,2,3,2,2,2,2,2,3,2,2,1,0],
+            [0,1,2,3,2,2,4,4,4,2,2,3,2,1,0],
+            [0,1,2,3,2,4,4,4,4,4,2,3,2,1,0],
+            [0,1,2,3,2,2,4,4,4,2,2,3,2,1,0],
+            [0,1,2,3,2,2,2,3,2,2,2,3,2,1,0],
+            [0,1,2,2,3,2,2,3,2,2,3,2,2,1,0],
+            [0,0,1,2,3,3,3,3,3,3,3,2,1,0,0],
+            [0,0,1,3,2,2,2,2,2,2,2,2,1,0,0],
+            [0,0,1,1,2,2,2,2,2,2,2,1,1,0,0],
+            [0,0,0,0,1,1,1,1,1,1,1,0,0,0,0],
+            [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+        ];
+
+        // 5 თემატური 3D პორტალი კუნძულზე
+        const voxelPortals = [
+            { room: 1, x: 4, z: 9, colorTop: '#fbbf24', colorLeft: '#b45309', colorRight: '#d97706', label: '1. ისტორია' },
+            { room: 2, x: 4, z: 4, colorTop: '#38bdf8', colorLeft: '#0369a1', colorRight: '#0284c7', label: '2. მათემატიკა' },
+            { room: 3, x: 10, z: 4, colorTop: '#10b981', colorLeft: '#047857', colorRight: '#059669', label: '3. კიბერ-ფარი' },
+            { room: 4, x: 10, z: 9, colorTop: '#c084fc', colorLeft: '#6b21a8', colorRight: '#7e22ce', label: '4. მედია' },
+            { room: 5, x: 7, z: 6, colorTop: '#22d3ee', colorLeft: '#0e7490', colorRight: '#0891b2', label: '5. AI ბირთვი' }
+        ];
+
+        // 3D პალმები და დეკორაციები
+        const voxelTrees = [
+            { x: 2, z: 7 }, { x: 2, z: 10 }, { x: 12, z: 6 },
+            { x: 12, z: 10 }, { x: 7, z: 2 }, { x: 6, z: 12 }
+        ];
+
+        // 8 შესაგროვებელი 3D პიქსელ-ვარსკვლავი
+        const voxelStars = [
+            { id: 's1', x: 3, z: 8 },
+            { id: 's2', x: 5, z: 10 },
+            { id: 's3', x: 3, z: 5 },
+            { id: 's4', x: 7, z: 3 },
+            { id: 's5', x: 11, z: 5 },
+            { id: 's6', x: 11, z: 8 },
+            { id: 's7', x: 7, z: 10 },
+            { id: 's8', x: 8, z: 8 }
+        ];
+
+        // პერსონაჟების 3D ვოქსელ-ფერები
+        const voxelHeroPalettes = {
+            gigi:   { body: '#0284c7', hair: '#1e293b', acc: '#38bdf8' },
+            tea:    { body: '#d97706', hair: '#78350f', acc: '#fbbf24' },
+            sali:   { body: '#9333ea', hair: '#4c1d95', acc: '#e879f9' },
+            irakli: { body: '#059669', hair: '#292524', acc: '#34d399' },
+            lizi:   { body: '#db2777', hair: '#831843', acc: '#f472b6' },
+            paata:  { body: '#ea580c', hair: '#431407', acc: '#fb923c' },
+            ana:    { body: '#10b981', hair: '#78350f', acc: '#fbbf24' },
+            giorgi: { body: '#d97706', hair: '#451a03', acc: '#22d3ee' }
+        };
+
+        function beginVoxelExpedition() {
+            const nameInput = document.getElementById('player-name');
+            const err = document.getElementById('start-err');
+            const val = nameInput.value.trim();
+
+            if (val.length < 2) {
+                playSound('error');
+                err.style.display = 'block';
+                nameInput.focus();
+                return;
+            }
+
+            playSound('success');
+            err.style.display = 'none';
+            state.playerName = val;
+            document.getElementById('hud-name').textContent = val;
+            document.getElementById('hud-attempts').textContent = state.attempts;
+            syncSelectedAvatarVisuals();
+            document.getElementById('hud-header').style.display = 'block';
+
+            openVoxelGame();
+        }
+
+        function toggleVoxelMode() {
+            const voxelScreen = document.getElementById('screen-voxel');
+            if (voxelScreen.classList.contains('active')) {
+                returnToMap();
+            } else {
+                openVoxelGame();
+            }
+        }
+
+        function openVoxelGame() {
+            playSound('click');
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-voxel').classList.add('active');
+            const backBtn = document.getElementById('btn-back-map');
+            if (backBtn) backBtn.style.display = 'inline-flex';
+            const vBtn = document.getElementById('btn-voxel-mode');
+            if (vBtn) vBtn.textContent = '🗺️ 2D რუკა';
+
+            voxelState.active = true;
+            voxelState.portalCooldown = 25;
+            initVoxelInput();
+            if (!voxelState.animId) {
+                voxelLoop();
+            }
+        }
+
+        let voxelInputInitialized = false;
+        function initVoxelInput() {
+            if (voxelInputInitialized) return;
+            voxelInputInitialized = true;
+
+            window.addEventListener('keydown', (e) => {
+                if (!document.getElementById('screen-voxel').classList.contains('active')) return;
+                const k = e.key.toLowerCase();
+                if (k === 'w' || e.key === 'ArrowUp') { e.preventDefault(); stepVoxelPlayer(0, -1); }
+                else if (k === 's' || e.key === 'ArrowDown') { e.preventDefault(); stepVoxelPlayer(0, 1); }
+                else if (k === 'a' || e.key === 'ArrowLeft') { e.preventDefault(); stepVoxelPlayer(-1, 0); }
+                else if (k === 'd' || e.key === 'ArrowRight') { e.preventDefault(); stepVoxelPlayer(1, 0); }
+                else if (k === 'q') { rotateVoxelCamera(-1); }
+                else if (k === 'e') { rotateVoxelCamera(1); }
+            });
+
+            const canvas = document.getElementById('voxel-canvas');
+            canvas.addEventListener('pointerdown', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const cx = (e.clientX - rect.left) * scaleX;
+                const cy = (e.clientY - rect.top) * scaleY;
+
+                const picked = screenToVoxelGrid(cx, cy);
+                if (picked && isWalkableVoxel(picked.x, picked.z)) {
+                    voxelState.targetQueue = findVoxelPath(voxelState.px, voxelState.pz, picked.x, picked.z);
+                }
+            });
+        }
+
+        function rotateVoxelCamera(dir) {
+            playSound('click');
+            voxelState.camAngle = (voxelState.camAngle + dir + 4) % 4;
+        }
+
+        function isWalkableVoxel(x, z) {
+            if (x < 0 || z < 0 || x >= voxelState.gridSize || z >= voxelState.gridSize) return false;
+            if (voxelTerrain[z][x] === 0) return false; // წყალში არ შედის
+            if (voxelTrees.some(t => t.x === x && t.z === z)) return false;
+            return true;
+        }
+
+        function stepVoxelPlayer(dx, dz) {
+            // კამერის ბრუნვის გათვალისწინება მართვისას
+            let rx = dx, rz = dz;
+            if (voxelState.camAngle === 1) { rx = dz; rz = -dx; }
+            else if (voxelState.camAngle === 2) { rx = -dx; rz = -dz; }
+            else if (voxelState.camAngle === 3) { rx = -dz; rz = dx; }
+
+            const nx = voxelState.px + rx;
+            const nz = voxelState.pz + rz;
+            if (isWalkableVoxel(nx, nz)) {
+                voxelState.targetQueue = [];
+                voxelState.px = nx;
+                voxelState.pz = nz;
+                voxelState.walkPhase += 1.4;
+                playSound('step');
+                checkVoxelTriggers();
+            } else {
+                playSound('error');
+            }
+        }
+
+        function findVoxelPath(sx, sz, tx, tz) {
+            const queue = [[sx, sz, []]];
+            const visited = new Set([`${sx},${sz}`]);
+            const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+
+            while (queue.length > 0) {
+                const [cx, cz, path] = queue.shift();
+                if (cx === tx && cz === tz) return path;
+
+                for (const [dx, dz] of dirs) {
+                    const nx = cx + dx, nz = cz + dz;
+                    const key = `${nx},${nz}`;
+                    if (!visited.has(key) && isWalkableVoxel(nx, nz)) {
+                        visited.add(key);
+                        queue.push([nx, nz, [...path, { x: nx, z: nz }]]);
+                    }
+                }
+            }
+            return [];
+        }
+
+        function checkVoxelTriggers() {
+            // 1. ბონუს პიქსელ-ვარსკვლავების შეგროვება
+            voxelStars.forEach(star => {
+                if (star.x === voxelState.px && star.z === voxelState.pz && !voxelState.starsCollected.has(star.id)) {
+                    voxelState.starsCollected.add(star.id);
+                    state.score += 5;
+                    document.getElementById('hud-score').textContent = state.score;
+                    document.getElementById('voxel-stars-count').textContent = `${voxelState.starsCollected.size} / ${voxelStars.length}`;
+                    document.getElementById('voxel-status-msg').innerHTML =
+                        `<span style="color:#6ee7b7;">⭐ მოიპოვე 3D პიქსელ-ვარსკვლავი! (+5 ქულა)</span>`;
+                    playSound('crystal');
+                }
+            });
+
+            // 2. 5 პორტალთან მიახლოება
+            if (voxelState.portalCooldown > 0) return;
+            const portal = voxelPortals.find(p => p.x === voxelState.px && p.z === voxelState.pz);
+            if (portal) {
+                if (portal.room > state.unlockedRoom) {
+                    playSound('error');
+                    document.getElementById('voxel-status-msg').innerHTML =
+                        `<span style="color:#fca5a5;">🔒 ${portal.label} ჯერ ჩაკეტილია! ჯერ გაიარე პორტალი #${state.unlockedRoom}.</span>`;
+                } else {
+                    voxelState.portalCooldown = 40;
+                    const vBtn = document.getElementById('btn-voxel-mode');
+                    if (vBtn) vBtn.textContent = '🎮 3D პიქსელ თამაში';
+                    enterRoom(portal.room);
+                }
+            }
+        }
+
+        function transformGridCoords(x, z) {
+            const N = voxelState.gridSize - 1;
+            if (voxelState.camAngle === 1) return { gx: N - z, gz: x };
+            if (voxelState.camAngle === 2) return { gx: N - x, gz: N - z };
+            if (voxelState.camAngle === 3) return { gx: z, gz: N - x };
+            return { gx: x, gz: z };
+        }
+
+        function gridToIso(x, y, z, canvasW, canvasH) {
+            const { gx, gz } = transformGridCoords(x, z);
+            const tileW = 54;
+            const tileH = 27;
+            const blockH = 18;
+            const originX = canvasW / 2;
+            const originY = 120;
+            const sx = originX + (gx - gz) * (tileW / 2);
+            const sy = originY + (gx + gz) * (tileH / 2) - y * blockH;
+            return { sx, sy, tileW, tileH, blockH };
+        }
+
+        function screenToVoxelGrid(mx, my) {
+            let best = null;
+            let bestDist = 32;
+            for (let z = 0; z < voxelState.gridSize; z++) {
+                for (let x = 0; x < voxelState.gridSize; x++) {
+                    const h = voxelTerrain[z][x];
+                    const { sx, sy } = gridToIso(x, h, z, 960, 540);
+                    const d = Math.hypot(mx - sx, my - sy);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        best = { x, z };
+                    }
+                }
+            }
+            return best;
+        }
+
+        function drawVoxelBox(ctx, sx, sy, w, h, d, topCol, leftCol, rightCol) {
+            const hw = w / 2;
+            const hh = h / 2;
+
+            // ზედა პიქსელ-წახნაგი
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - hh);
+            ctx.lineTo(sx + hw, sy);
+            ctx.lineTo(sx, sy + hh);
+            ctx.lineTo(sx - hw, sy);
+            ctx.closePath();
+            ctx.fillStyle = topCol;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // მარცხენა წახნაგი
+            ctx.beginPath();
+            ctx.moveTo(sx - hw, sy);
+            ctx.lineTo(sx, sy + hh);
+            ctx.lineTo(sx, sy + hh + d);
+            ctx.lineTo(sx - hw, sy + d);
+            ctx.closePath();
+            ctx.fillStyle = leftCol;
+            ctx.fill();
+            ctx.stroke();
+
+            // მარჯვენა წახნაგი
+            ctx.beginPath();
+            ctx.moveTo(sx + hw, sy);
+            ctx.lineTo(sx, sy + hh);
+            ctx.lineTo(sx, sy + hh + d);
+            ctx.lineTo(sx + hw, sy + d);
+            ctx.closePath();
+            ctx.fillStyle = rightCol;
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function drawVoxelCharacterSprite(ctx, sx, sy, palette, bobOffset, labelText) {
+            const by = Math.round(sy - bobOffset);
+            // ჩრდილი
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.fillRect(Math.round(sx - 10), Math.round(sy - 3), 20, 6);
+
+            // ფეხები (პიქსელ-ბლოკები)
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(Math.round(sx - 7), by - 12, 5, 10);
+            ctx.fillRect(Math.round(sx + 2), by - 12, 5, 10);
+
+            // ტანი
+            ctx.fillStyle = palette.body;
+            ctx.fillRect(Math.round(sx - 9), by - 26, 18, 14);
+
+            // აქსესუარი / სამკერდე ნიშანი
+            ctx.fillStyle = palette.acc;
+            ctx.fillRect(Math.round(sx - 4), by - 22, 8, 5);
+
+            // თავი
+            ctx.fillStyle = '#fed7aa';
+            ctx.fillRect(Math.round(sx - 8), by - 40, 16, 14);
+
+            // თმა / ქუდი
+            ctx.fillStyle = palette.hair;
+            ctx.fillRect(Math.round(sx - 9), by - 43, 18, 6);
+
+            // თვალები (პიქსელები)
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(Math.round(sx - 5), by - 34, 3, 3);
+            ctx.fillRect(Math.round(sx + 2), by - 34, 3, 3);
+
+            if (labelText) {
+                ctx.font = 'bold 11px "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.fillRect(Math.round(sx - 36), by - 60, 72, 15);
+                ctx.fillStyle = palette.acc;
+                ctx.fillText(labelText, sx, by - 49);
+            }
+        }
+
+        function voxelLoop() {
+            const canvas = document.getElementById('voxel-canvas');
+            const isVisible = document.getElementById('screen-voxel').classList.contains('active');
+
+            if (canvas && isVisible) {
+                const ctx = canvas.getContext('2d');
+                const w = canvas.width;
+                const h = canvas.height;
+                const time = performance.now() * 0.003;
+
+                if (voxelState.portalCooldown > 0) voxelState.portalCooldown--;
+
+                // ბილიკზე ავტომატური ნაბიჯ-ნაბიჯ სვლა დაწკაპუნებისას
+                if (voxelState.targetQueue.length > 0) {
+                    const nextStep = voxelState.targetQueue[0];
+                    const dx = nextStep.x - voxelState.renderX;
+                    const dz = nextStep.z - voxelState.renderZ;
+                    if (Math.hypot(dx, dz) < 0.08) {
+                        voxelState.px = nextStep.x;
+                        voxelState.pz = nextStep.z;
+                        voxelState.renderX = nextStep.x;
+                        voxelState.renderZ = nextStep.z;
+                        voxelState.targetQueue.shift();
+                        playSound('step');
+                        checkVoxelTriggers();
+                    } else {
+                        voxelState.renderX += dx * 0.18;
+                        voxelState.renderZ += dz * 0.18;
+                        voxelState.walkPhase += 0.28;
+                    }
+                } else {
+                    voxelState.renderX += (voxelState.px - voxelState.renderX) * 0.25;
+                    voxelState.renderZ += (voxelState.pz - voxelState.renderZ) * 0.25;
+                }
+
+                // ცისა და ოკეანის პიქსელ-ფონი
+                ctx.fillStyle = '#04192e';
+                ctx.fillRect(0, 0, w, h);
+
+                // სიღრმის მიხედვით დალაგებული რენდერის სია (Painter's Algorithm)
+                const drawables = [];
+
+                for (let z = 0; z < voxelState.gridSize; z++) {
+                    for (let x = 0; x < voxelState.gridSize; x++) {
+                        const { gx, gz } = transformGridCoords(x, z);
+                        const depth = gx + gz;
+                        drawables.push({ type: 'tile', x, z, depth });
+                    }
+                }
+
+                voxelTrees.forEach(t => {
+                    const { gx, gz } = transformGridCoords(t.x, t.z);
+                    drawables.push({ type: 'tree', x: t.x, z: t.z, depth: gx + gz + 0.1 });
+                });
+
+                voxelPortals.forEach(p => {
+                    const { gx, gz } = transformGridCoords(p.x, p.z);
+                    drawables.push({ type: 'portal', portal: p, depth: gx + gz + 0.15 });
+                });
+
+                voxelStars.forEach(s => {
+                    if (!voxelState.starsCollected.has(s.id)) {
+                        const { gx, gz } = transformGridCoords(s.x, s.z);
+                        drawables.push({ type: 'star', star: s, depth: gx + gz + 0.2 });
+                    }
+                });
+
+                // NPC პერსონაჟები კუნძულზე
+                const npcList = [
+                    { id: 'tea', x: 5, z: 9, label: 'თეა' },
+                    { id: 'irakli', x: 9, z: 5, label: 'ირაკლი' },
+                    { id: 'sali', x: 6, z: 5, label: 'სალი' }
+                ];
+                npcList.forEach(npc => {
+                    if (npc.id !== state.avatar) {
+                        const { gx, gz } = transformGridCoords(npc.x, npc.z);
+                        drawables.push({ type: 'npc', npc, depth: gx + gz + 0.25 });
+                    }
+                });
+
+                // მოთამაშის 3D პიქსელ-ავატარი
+                const pTrans = transformGridCoords(voxelState.renderX, voxelState.renderZ);
+                drawables.push({ type: 'player', depth: pTrans.gx + pTrans.gz + 0.3 });
+
+                drawables.sort((a, b) => a.depth - b.depth);
+
+                drawables.forEach(item => {
+                    if (item.type === 'tile') {
+                        const tType = voxelTerrain[item.z][item.x];
+                        const wave = tType === 0 ? Math.sin(time + item.x * 0.7 + item.z * 0.7) * 0.15 : 0;
+                        const { sx, sy, tileW, tileH, blockH } = gridToIso(item.x, tType + wave, item.z, w, h);
+
+                        if (tType === 0) {
+                            drawVoxelBox(ctx, sx, sy, tileW, tileH, 12, '#0284c7', '#0369a1', '#075985');
+                        } else if (tType === 1) {
+                            drawVoxelBox(ctx, sx, sy, tileW, tileH, blockH, '#fde68a', '#d97706', '#f59e0b');
+                        } else if (tType === 2) {
+                            drawVoxelBox(ctx, sx, sy, tileW, tileH, blockH * 2, '#10b981', '#065f46', '#047857');
+                        } else if (tType === 3) {
+                            drawVoxelBox(ctx, sx, sy, tileW, tileH, blockH * 2, '#94a3b8', '#475569', '#64748b');
+                        } else if (tType === 4) {
+                            drawVoxelBox(ctx, sx, sy, tileW, tileH, blockH * 3.2, '#34d399', '#064e3b', '#065f46');
+                        }
+                    } else if (item.type === 'tree') {
+                        const groundH = voxelTerrain[item.z][item.x];
+                        const { sx, sy } = gridToIso(item.x, groundH, item.z, w, h);
+                        // პიქსელ-პალმის ღერო და ფოთლები
+                        drawVoxelBox(ctx, sx, sy - 16, 12, 6, 18, '#92400e', '#78350f', '#451a03');
+                        drawVoxelBox(ctx, sx, sy - 30, 34, 17, 10, '#22c55e', '#15803d', '#166534');
+                        drawVoxelBox(ctx, sx, sy - 38, 20, 10, 8, '#4ade80', '#16a34a', '#15803d');
+                    } else if (item.type === 'portal') {
+                        const p = item.portal;
+                        const groundH = voxelTerrain[p.z][p.x];
+                        const { sx, sy } = gridToIso(p.x, groundH, p.z, w, h);
+                        const done = state.completedRooms[p.room - 1];
+                        const pulse = Math.sin(time * 2 + p.room) * 3;
+
+                        // 3D პორტალის სვეტები და ბირთვი
+                        drawVoxelBox(ctx, sx - 12, sy - 22, 10, 5, 24, p.colorTop, p.colorLeft, p.colorRight);
+                        drawVoxelBox(ctx, sx + 12, sy - 22, 10, 5, 24, p.colorTop, p.colorLeft, p.colorRight);
+                        drawVoxelBox(ctx, sx, sy - 34, 34, 17, 7, p.colorTop, p.colorLeft, p.colorRight);
+                        drawVoxelBox(ctx, sx, sy - 16 + pulse * 0.4, 14, 7, 12,
+                            done ? '#6ee7b7' : '#ffffff', p.colorLeft, p.colorRight);
+
+                        ctx.font = 'bold 11px "Segoe UI", sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillStyle = 'rgba(9, 17, 34, 0.85)';
+                        ctx.fillRect(Math.round(sx - 46), Math.round(sy - 56), 92, 16);
+                        ctx.fillStyle = done ? '#6ee7b7' : p.colorTop;
+                        ctx.fillText(done ? `✓ ${p.label}` : p.label, sx, Math.round(sy - 44));
+                    } else if (item.type === 'star') {
+                        const s = item.star;
+                        const groundH = voxelTerrain[s.z][s.x];
+                        const { sx, sy } = gridToIso(s.x, groundH, s.z, w, h);
+                        const floatY = Math.sin(time * 2.5 + s.x) * 4;
+                        drawVoxelBox(ctx, sx, sy - 14 + floatY, 14, 7, 10, '#fef08a', '#eab308', '#facc15');
+                    } else if (item.type === 'npc') {
+                        const n = item.npc;
+                        const groundH = voxelTerrain[n.z][n.x];
+                        const { sx, sy } = gridToIso(n.x, groundH, n.z, w, h);
+                        const pal = voxelHeroPalettes[n.id] || voxelHeroPalettes.tea;
+                        drawVoxelCharacterSprite(ctx, sx, sy, pal, Math.abs(Math.sin(time * 1.5 + n.x)) * 2, n.label);
+                    } else if (item.type === 'player') {
+                        const gx = Math.round(voxelState.renderX);
+                        const gz = Math.round(voxelState.renderZ);
+                        const groundH = (voxelTerrain[gz] && voxelTerrain[gz][gx] !== undefined) ? voxelTerrain[gz][gx] : 2;
+                        const { sx, sy } = gridToIso(voxelState.renderX, groundH, voxelState.renderZ, w, h);
+                        const heroObj = getCharacterById(state.avatar);
+                        const pal = voxelHeroPalettes[state.avatar] || voxelHeroPalettes.gigi;
+                        const bob = Math.abs(Math.sin(voxelState.walkPhase)) * 5;
+                        drawVoxelCharacterSprite(ctx, sx, sy, pal, bob, heroObj.name);
+                    }
+                });
+            }
+
+            voxelState.animId = requestAnimationFrame(voxelLoop);
+        }
+    </script>
+</body>
+</html>
